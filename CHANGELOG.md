@@ -8,6 +8,8 @@ um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
 ## EVMS-Vorbereitung — 06.12.2026
 
+- Vertrag EVMS-Data-Insight 0.5: Speicherladung und Wallboxen nach HEMS-Priorität, Gleichstand nach HEMS-Geräteliste, Einstellung „Wallboxen im Hausverbrauch“ in Data Insight.
+
 - Vertrag EVMS-Data-Insight 0.4: Herkunft (PV, Speicher, Netz) und Kosten der Ladeenergie als Data-Insight-Sicht, zentrale Tarifliste mit Gültigkeit, EVMS-Puffer 30 Tage. Reiner Entwurf, gemeinsam mit Skytech-EVMS.
 
 - Vertrag EVMS-Data-Insight 0.3: Ladevorgang vom Anstecken bis Abstecken, späte Erkennung eines Gasts ordnet den ganzen Vorgang dem Fahrzeug zu. Reiner Entwurf, gemeinsam mit Skytech-EVMS.

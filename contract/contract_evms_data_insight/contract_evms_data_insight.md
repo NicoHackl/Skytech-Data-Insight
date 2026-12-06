@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.4 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.5 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
 
 Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
 implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
@@ -58,15 +58,22 @@ Wallboxzähler sind Ladeenergie am Messpunkt, nicht Batterieenergie.
 ## Herkunft und Kosten (V1, Entwurf)
 
 EVMS liefert nur gemessene Energieabschnitte samt der in diesem Abschnitt
-wirksamen HEMS-Priorität des Ladepunkts. Data Insight berechnet Herkunft und
+wirksamen HEMS-Priorität des Ladepunkts und seiner Position in der HEMS-Geräteliste. Data Insight berechnet Herkunft und
 Kosten in einer Lesesicht. Grundlage sind die HEMS-Zählerrollen
 (`pv_ist_energie`, `speicher_entladen_energie:*`, `netz_bezug_energie`,
 `hausverbrauch_energie`) und der Endpreis `preis` nach Vertrag HEMS–Data Insight.
 
 Die Wallboxen sind nachrangig. Je Bilanzabschnitt deckt zuerst das Haus ohne
 Wallboxen seinen Verbrauch aus PV, dann aus Speicherentladung, dann aus dem Netz.
-Die Wallboxen erhalten den Rest in derselben Quellenreihenfolge, untereinander
-nach ihrer Priorität (kleinere Zahl zuerst).
+Die Wallboxen erhalten den Rest in derselben Quellenreihenfolge. Den PV-Rest
+teilen sich Wallboxen und Speicherladung nach ihrer HEMS-Priorität (kleinere
+Zahl zuerst). Bei gleicher Priorität gilt wie in der HEMS-Regelung die
+Reihenfolge der Geräteliste. Aufgeteilt wird nicht.
+
+Ob `hausverbrauch_energie` die Wallboxen enthält, legt eine Einstellung in Data
+Insight fest (kein HA-Helfer). Voreinstellung: enthalten. Dann zieht die Sicht
+die gemessene Wallboxenergie vom Hausverbrauch ab. Die Einstellung wird nach
+der Installation der go-e geprüft.
 
 Beispiel: 6 kWh PV, 0 kWh Speicher, Haus 2 kWh. Wallbox A (Priorität 1) lädt
 3 kWh, Wallbox B (Priorität 2) 3 kWh. A erhält 3 kWh PV, B 1 kWh PV und 2 kWh Netz.
@@ -97,7 +104,7 @@ Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvol
 
 ## Noch zu entscheiden und zu testen
 
-Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Abgrenzung des
-Hausverbrauchs, Reihenfolge gegenüber Speicherladung, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
+Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Quelle der
+Speicher-Ladepriorität für die Sicht, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.
