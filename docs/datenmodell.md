@@ -65,7 +65,8 @@ Geschrieben wird nur bei echter Änderung. Primärschlüssel `(sensor_id, zeit)`
 
 Berechnet in `app/minute_values.py` (D-015): jeder Rohwert gilt, bis der nächste kommt. Ausnahme
 Reihen mit `quelle = 'hems'`: ihr Rohwert gilt nur für seine Minute, Lücken bleiben Lücken
-(Vertrag 0.3).
+(Vertrag 0.3). Dazu gehört seit Vertrag 0.4 der Zuteilungsrang `hems.rang_<geraet>`
+(Rolle `rang:<geraet>`, Migration 0006 hebt nur die Vertragsversion).
 
 | Spalte | Bedeutung |
 |---|---|
@@ -118,7 +119,7 @@ WHERE kategorie = 'pv' AND groesse = 'energie'
 ORDER BY tag;
 ```
 
-## Anbindung von SkytechHEMS (Migrationen 0003 und 0004, D-027)
+## Anbindung von SkytechHEMS (Migrationen 0003, 0004 und 0006, D-027)
 
 Für den dynamischen Strompreis schreibt SkytechHEMS über die Rolle `skytech_hems` – ausschließlich
 über die Funktionen `hems_sensor_sichern`, `hems_sensor_stilllegen`, `hems_zuordnen`,

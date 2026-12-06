@@ -8,6 +8,7 @@ um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
 ## EVMS-Vorbereitung — 06.12.2026
 
+- Vertrag HEMS-Data-Insight 0.4 implementiert: Migration 0006 meldet Version 0.4; Rolle `rang:<geraet>` und Reihe `hems.rang_<geraet>` funktionieren mit dem bestehenden Schema. **Nur zusammen mit SkytechHEMS aktualisieren**, das HEMS erwartet genau 0.4.
 - Vertrag HEMS-Data-Insight 0.4 (Entwurf): Rolle `rang:<geraet>` und Reihe `hems.rang_<geraet>`. Vertrag EVMS-Data-Insight 0.6: Herkunftssicht nutzt diesen Rang.
 
 - Vertrag EVMS-Data-Insight 0.5: Speicherladung und Wallboxen nach HEMS-Priorität, Gleichstand nach HEMS-Geräteliste, Einstellung „Wallboxen im Hausverbrauch“ in Data Insight.

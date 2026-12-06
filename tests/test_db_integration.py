@@ -427,7 +427,7 @@ async def test_migration_overview_states(pools, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# SkytechHEMS (D-027, Vertrag contract_hems_data_insight 0.3)
+# SkytechHEMS (D-027, Vertrag contract_hems_data_insight 0.4)
 # ---------------------------------------------------------------------------
 
 @pytest_asyncio.fixture(loop_scope="module")
@@ -448,7 +448,7 @@ async def _sichern(connection, entity_id, quelle="ha", name=None, kategorie="ver
 
 async def test_hems_role_only_reads_and_calls_functions(clean, hems):
     async with hems.acquire() as connection:
-        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.3"
+        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.4"
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_hems_rolle_1min") == 0
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_messwert_15min") == 0
         for statement in (
@@ -677,6 +677,25 @@ async def test_hems_series_are_not_carried_forward(clean, hems):
         # Home-Assistant-Sensoren führen ihren letzten Wert weiter fort.
         assert await connection.fetchval(
             "SELECT count(*) FROM skytech.messwert_1min WHERE sensor_id = $1", ha_sensor) == 6
+
+
+async def test_hems_rang_role_without_unit(clean, hems):
+    """Vertrag 0.4: Rolle rang:<geraet> mit Reihe hems.rang_<geraet>, ganzzahlig, ohne Einheit."""
+    app_pool, collector_pool = clean
+    async with hems.acquire() as connection:
+        series = await _sichern(connection, "hems.rang_wallbox_1", quelle="hems", kategorie="sonstiges",
+                                groesse="sonstiges", einheit=None)
+        await connection.execute("SELECT skytech.hems_zuordnen('rang:wallbox_1', $1)", series)
+    start = minute_values.floor_minute(datetime.now(timezone.utc)) - timedelta(minutes=5)
+    async with hems.acquire() as connection:
+        await connection.execute("SELECT skytech.hems_messwerte_schreiben($1, $2, $3)", series,
+                                 [start, start + timedelta(minutes=2)], [1.0, 2.0])
+    async with collector_pool.acquire() as connection:
+        await minute_values.compute(connection, start, start + timedelta(minutes=4), [series])
+    async with hems.acquire() as connection:
+        rows = await connection.fetch(
+            "SELECT zeit, letzter FROM skytech.v_hems_rolle_1min WHERE rolle = 'rang:wallbox_1' ORDER BY zeit")
+    assert [(row["zeit"], row["letzter"]) for row in rows] == [(start, 1.0), (start + timedelta(minutes=2), 2.0)]
 
 
 async def test_hems_counter_roles_and_cleanup_of_carried_minutes(clean, hems):
