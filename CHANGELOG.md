@@ -13,6 +13,10 @@ um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
 ## [Unreleased]
 
+### Dokumentation — 06.12.2026
+
+- EVMS-Historie für Fahrzeugplätze und Gäste im Vertragsentwurf und im Arbeitsplan mit Abnahmebeispielen beschrieben.
+
 ### Dokumentation — 20.10.2026
 
 - Grundsatz der Skytech-Projekte in `contract/README.md` ergänzt: Jede Einheit, die anderen über

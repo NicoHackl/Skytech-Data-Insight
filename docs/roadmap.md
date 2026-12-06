@@ -16,9 +16,18 @@ Meilensteine laut [Umsetzungsplan](umsetzungsplan.md#meilensteine).
 
 ## Geplante EVMS-Anbindung
 
-Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
-definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine neue Rolle,
-Migration, Schreibfunktion oder Auswertung implementiert. Ladeziel-/Sitzungsmodell,
-Auswertungsumfang und Wiederanlauf/Puffer sind vor Umsetzung zu entscheiden.
-Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.
+**Stand 06.12.2026.** Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
+beschreibt die V1-Historie. Für EVMS sind Schema, DB-Rolle, Migration,
+Schreibfunktionen und Leseansichten noch zu implementieren. EVMS bildet die
+Sitzungen. Data Insight speichert sie außerhalb der Echtzeitregelung.
+
+| Schritt | Entscheidung oder Arbeit | Abnahme |
+|---|---|---|
+| Auswertung | Gemessene Energie je Zeitabschnitt und Sitzung nach realem Auto, Fahrzeugplatz, Anschluss, Auto und Anschluss sowie Gastkennung bereitstellen. Anzeige in EVMS oder ergänzend Grafana klären. | Ein Wechsel von VW auf Audi erhält die Einzelsummen und die gemeinsame Summe für den Fahrzeugplatz. |
+| Zuordnung | Zeitliche 1:1-Beziehungen, Gastzulassung und nachvollziehbare rückwirkende Korrekturen abbilden. Korrekturrechte und Sitzungsgrenzen festlegen. | Ein Gast lädt 8 und 5 kWh an zwei Anschlüssen, ein anonymer Gast weitere 3 kWh. Nach Zuordnung der ersten beiden Vorgänge stehen 13 kWh beim Fahrzeug, 16 kWh bei „damals als Gast geladen“ und insgesamt weiterhin 16 kWh. |
+| Messung | Quelle, Einheit, zeitliche Auflösung, Messlücken, Zählerrücksprünge und Aufbewahrung vereinbaren. | Eine Sitzung über eine Monatsgrenze wird anhand ihrer Zeitabschnitte aufgeteilt. Rohwertlöschung und Zeitumstellung verfälschen die Jahressumme nicht. |
+| Übertragung | Mit EVMS Funktionssignaturen, Revisionen, Puffergrenzen und Überlaufverhalten festlegen. Rolle, Migration und Funktionen in Data Insight implementieren. | Wiederholung, veraltete Revision und Teilfehler erzeugen keine Doppelzählung. Bei DB-Ausfall kann EVMS puffern und später bestätigt übertragen. |
+| Betrieb | Sicherung und Wiederherstellung von Zuordnungen, Sitzungen und Energieabschnitten gemeinsam prüfen. | Nach Wiederherstellung stimmen Referenzen und Vergleichssummen. |
+
+Die Zuordnung von Energie zu PV, Netz oder Speicher, Kosten und mögliche
+externe Importe bedürfen eigener fachlicher Regeln. [Gemeinsamer V1-Plan](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/docs/umsetzungsplan.md)

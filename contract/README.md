@@ -57,6 +57,6 @@ Die übrigen HTTP-/MCP- und Datenbankschnittstellen sind kein bilateraler Vertra
 
 ## EVMS — Entwurf
 
-[EVMS ↔ Data Insight](contract_evms_data_insight/contract_evms_data_insight.md), Version 0.1:
+[EVMS ↔ Data Insight](contract_evms_data_insight/contract_evms_data_insight.md), Version 0.2:
 Fahrzeuge, Zuordnungen und Ladehistorie. Noch keine Rolle, Migration oder SQL-Funktion
 implementiert. Die bestehende HEMS-Anbindung bleibt unverändert.

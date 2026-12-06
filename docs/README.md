@@ -50,6 +50,6 @@ Abweichungen in [bekannte-luecken.md](bekannte-luecken.md).
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
 zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine neue Rolle,
-Migration, Schreibfunktion oder Auswertung implementiert. Ladeziel-/Sitzungsmodell,
-Auswertungsumfang und Wiederanlauf/Puffer sind vor Umsetzung zu entscheiden.
+Migration, Schreibfunktion oder Auswertung implementiert. Entscheidungen, offene Fragen
+und Abnahmefälle stehen im [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

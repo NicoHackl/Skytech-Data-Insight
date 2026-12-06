@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.1 — 21.10.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.2 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
 
 Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
 implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
@@ -24,12 +24,24 @@ Konkrete SQL-Signaturen folgen erst nach Festlegung des Datenmodells.
 
 - Fahrzeuge mit stabiler ID, Anzeigename und zeitlich nachvollziehbaren Änderungen.
 - Physische Ladepunkte, Ladeziele und Fahrzeug-/RFID-Zuordnungen mit Gültigkeit.
-- Ladevorgänge mit Fahrzeug- und Anschlussbezug, Anfang/Ende, Status und Datenqualität.
+- Ladevorgänge mit Anschluss und, soweit zugeordnet, realem Fahrzeug, Anfang/Ende, Status und Datenqualität.
 - Zeitlich begrenzte Energieabschnitte mit Messquelle und Kennzeichnung gemessen/geschätzt.
 - Nachvollziehbare Korrekturen und Versionierung abgeschlossener Vorgänge.
 
-Kein unbekanntes Fahrzeug im Erstumfang. Identitäten und zeitliche Zuordnung dürfen
-nicht durch Umbenennen oder Archivieren eines Fahrzeugs verloren gehen.
+Ein virtueller Fahrzeugplatz und ein reales Fahrzeug haben eigene stabile IDs.
+Ihre Zuordnung ist je Zeitraum 1:1. So bleiben VW und Audi nach einem Wechsel
+getrennt auswertbar, während der Fahrzeugplatz beide Zeiträume umfasst.
+Umbenennen und Archivieren erhalten die Historie.
+
+Jeder Vorgang hält die Zulassung zum Ladezeitpunkt fest. Für eine Gastladung
+sind Fahrzeug und Erkennungsmerkmal optional. Die gemessene Energie zählt zum
+Ladepunkt und zur Gastsumme über alle Ladepunkte. Liegt eine wiedererkennbare
+Kennung vor, ist zusätzlich deren Summe auswertbar. Der Betreiber kann frühere
+eindeutig erkannte Vorgänge vollständig oder ab einem gewählten Datum zuordnen.
+Dabei bleiben damalige Gastzulassung und spätere Zuordnung nachvollziehbar.
+Auswertungen nach Auto, Fahrzeugplatz, Ladepunkt oder Auto und Ladepunkt
+verwenden dieselben gemessenen Abschnitte. Eine Korrektur der Zuordnung
+verändert weder die Energiemenge noch die Zahl der Ladevorgänge.
 Wiederholung gleicher Übertragungen ist idempotent; bestätigte Revisionen schützen
 vor verspäteten älteren Updates. Vorgang und zugehörige Abschnitte müssen konsistent sein.
 
@@ -55,7 +67,7 @@ Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvol
 
 ## Noch zu entscheiden und zu testen
 
-Ladezielmodell, Sitzungsgrenzen, Felder der Fahrzeugkonfiguration, Auswertungsumfang,
+Sitzungsgrenzen, Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Auswertungsumfang,
 Puffergrenzen, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.
