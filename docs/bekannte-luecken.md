@@ -24,7 +24,13 @@
 
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine neue Rolle,
-Migration, Schreibfunktion oder Auswertung implementiert. Entscheidungen, offene Fragen
-und Abnahmefälle stehen im [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
+zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine Rolle und keine
+Schreibfunktion für EVMS implementiert. Implementiert ist die Herkunfts- und Kostensicht
+`skytech.v_wallbox_herkunft_15min` samt Tarifliste (Migration 0007); sie nutzt nur
+HEMS-Daten. Entscheidungen, offene Fragen und Abnahmefälle stehen im
+[EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
+Die Herkunftssicht rechnet bei jeder Abfrage über alle Minutenwerte neu; für Abfragen über
+lange Zeiträume einen Zeitfilter auf `abschnitt` setzen. Speicherladung aus dem Netz zählt
+in Rangfolge vor nachrangigen Wallboxen. Der Speicheranteil gilt immer als PV-Strom
+bewertet (entgangene Einspeisevergütung), auch wenn der Speicher aus dem Netz geladen wurde.
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

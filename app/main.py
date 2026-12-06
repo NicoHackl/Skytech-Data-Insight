@@ -25,6 +25,7 @@ import health
 import migration_runner
 import sensor_service
 import settings_service
+import tariff_service
 from collector import Collector
 from display_time import BERLIN, format_berlin
 from ha_client import HAClient, connection_settings
@@ -370,6 +371,50 @@ class AdminService:
         return json_response({"rohwerte_tage": raw_days, "minutenwerte_tage": minute_days, "sicherung": created.name})
 
     # ------------------------------------------------------------------
+    # Tarifliste und Herkunftssicht (Migration 0007)
+    # ------------------------------------------------------------------
+
+    async def handle_tariffs(self, _request: web.Request) -> web.Response:
+        async with self._require_database().acquire() as connection:
+            return json_response({
+                "tarife": await tariff_service.list_tariffs(connection),
+                "wallboxen_im_hausverbrauch": await tariff_service.read_wallbox_setting(connection),
+            })
+
+    async def handle_create_tariff(self, request: web.Request) -> web.Response:
+        try:
+            tariff = tariff_service.validate_tariff(await self._json_body(request))
+        except tariff_service.TariffError as exc:
+            return error_response(str(exc), 422, exc.field_errors)
+        async with self._require_database().acquire() as connection:
+            try:
+                created = await tariff_service.add_tariff(connection, tariff)
+            except tariff_service.TariffError as exc:
+                return error_response(str(exc), 422, exc.field_errors)
+            await sensor_service.log_change(connection, request_user(request), "tarif_angelegt", created)
+        return json_response(created, status=201)
+
+    async def handle_delete_tariff(self, request: web.Request) -> web.Response:
+        tariff_id = int(request.match_info["tariff_id"])
+        async with self._require_database().acquire() as connection:
+            deleted = await tariff_service.delete_tariff(connection, tariff_id)
+            if deleted is None:
+                return error_response("Tarif nicht gefunden.", 404)
+            await sensor_service.log_change(connection, request_user(request), "tarif_geloescht", deleted)
+        return json_response({"ok": True})
+
+    async def handle_update_wallbox_setting(self, request: web.Request) -> web.Response:
+        body = await self._json_body(request)
+        value = body.get("wallboxen_im_hausverbrauch") if isinstance(body, dict) else None
+        if not isinstance(value, bool):
+            return error_response("Erwartet: {\"wallboxen_im_hausverbrauch\": true oder false}", 400)
+        async with self._require_database().acquire() as connection:
+            await tariff_service.set_wallbox_setting(connection, value)
+            await sensor_service.log_change(connection, request_user(request), "einstellung_geaendert",
+                                            {tariff_service.WALLBOX_KEY: value})
+        return json_response({"wallboxen_im_hausverbrauch": value})
+
+    # ------------------------------------------------------------------
     # Protokoll (M3)
     # ------------------------------------------------------------------
 
@@ -595,6 +640,10 @@ class AdminService:
         app.router.add_get("/api/storage", self.handle_storage)
         app.router.add_get("/api/retention", self.handle_retention)
         app.router.add_put("/api/retention", self.handle_update_retention)
+        app.router.add_get("/api/tarife", self.handle_tariffs)
+        app.router.add_post("/api/tarife", self.handle_create_tariff)
+        app.router.add_delete(r"/api/tarife/{tariff_id:\d+}", self.handle_delete_tariff)
+        app.router.add_put("/api/herkunft/einstellung", self.handle_update_wallbox_setting)
         app.router.add_get("/api/log", self.handle_log)
         app.router.add_get("/api/migrations", self.handle_migrations)
         app.router.add_get(r"/api/migrations/{version:\d+}", self.handle_migration_sql)

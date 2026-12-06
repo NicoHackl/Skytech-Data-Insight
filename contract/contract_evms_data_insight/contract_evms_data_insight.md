@@ -1,9 +1,10 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.6 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.7 — 06.12.2026. Status: Entwurf auf beiden Seiten; Herkunft und Kosten in Data Insight implementiert.**
 
-Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
-implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
+Keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits implementiert.
+Implementiert ist nur die Herkunfts- und Kostensicht samt Tarifliste (Data Insight,
+Migration 0007), weil sie ausschließlich HEMS-Daten nutzt. Beide Kopien liegen wortgleich am selben relativen Pfad.
 
 ## Zuständigkeiten
 
@@ -55,13 +56,24 @@ nach `Europe/Berlin`, einschließlich Zeitumstellung. Grenzüberschreitende Sitz
 anhand zeitlicher Energieabschnitte aufteilen; keine gesamte Sitzung dem Startmonat zuweisen.
 Wallboxzähler sind Ladeenergie am Messpunkt, nicht Batterieenergie.
 
-## Herkunft und Kosten (V1, Entwurf)
+## Herkunft und Kosten (V1, Data Insight implementiert)
 
-EVMS liefert nur gemessene Energieabschnitte samt HEMS-Gerätename des Ladepunkts. Data Insight berechnet Herkunft und
-Kosten in einer Lesesicht. Grundlage sind die HEMS-Zählerrollen
-(`pv_ist_energie`, `speicher_entladen_energie:*`, `netz_bezug_energie`,
-`hausverbrauch_energie`), der Endpreis `preis` und der Zuteilungsrang
-`rang:<geraet>` nach Vertrag HEMS–Data Insight.
+Data Insight berechnet Herkunft und Kosten je Ladepunkt in der Lesesicht
+`skytech.v_wallbox_herkunft_15min`. Die Wallbox-Energie stammt seit 0.7 aus dem HEMS
+(Rolle `energie:<geraet>`, Vertrag HEMS–Data Insight 0.5), nicht aus EVMS; das HEMS erhält
+den Zählerstand von EVMS bzw. Provider. EVMS liefert Vorgänge und Fahrzeugzuordnung; eine
+Auswertung je Fahrzeug verknüpft beide über Ladepunkt und Zeit. Weitere Grundlagen sind die
+HEMS-Zählerrollen (`pv_ist_energie`, `speicher_entladen_energie:*`,
+`speicher_laden_energie:*`, `netz_bezug_energie`, `hausverbrauch_energie`), der Endpreis
+`preis` und der Zuteilungsrang `rang:<geraet>`.
+
+Bilanzabschnitt sind 15 Minuten. Je Abschnitt gilt für ein Gerät der Rang, der in den
+meisten Minuten des Abschnitts galt, bei Gleichstand der kleinere. Fehlt einer der
+Zähler, ist ein Zähler oder eine Wallbox-Energie nicht für alle 15 Minuten vorhanden oder
+fehlt der Rang eines Geräts mit Energie, sind die Anteile dieses Abschnitts nicht
+bestimmbar (leer, Kennzeichen `bestimmbar = false`). Die Sicht liefert je Abschnitt und
+Ladepunkt: Energie, PV-, Speicher- und Netzanteil in kWh, Kosten dynamisch und Festpreis
+in €.
 
 Die Wallboxen sind nachrangig. Je Bilanzabschnitt deckt zuerst das Haus ohne
 Wallboxen seinen Verbrauch aus PV, dann aus Speicherentladung, dann aus dem Netz.

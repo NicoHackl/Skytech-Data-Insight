@@ -50,7 +50,7 @@ Dokumentierte Ausnahmen:
 
 | Gegenstelle | Vertrag | Stand / Hinweise |
 |---|---|---|
-| SkytechHEMS | [contract_hems_data_insight.md](contract_hems_data_insight/contract_hems_data_insight.md) | Version 0.4: Rolle `skytech_hems`, Schreiben über geprüfte Funktionen, vom HEMS verwaltete Sensoren, Rollen-Zuordnung, Prognose- und Preisläufe (D-027). 0.4 in beiden Projekten implementiert, einschließlich Zuteilungsrang (06.12.2026). |
+| SkytechHEMS | [contract_hems_data_insight.md](contract_hems_data_insight/contract_hems_data_insight.md) | Version 0.5: Rolle `skytech_hems`, Schreiben über geprüfte Funktionen, vom HEMS verwaltete Sensoren, Rollen-Zuordnung, Prognose- und Preisläufe (D-027). 0.5 in beiden Projekten implementiert, einschließlich Zuteilungsrang und Wallbox-Energie (06.12.2026). |
 
 Die übrigen HTTP-/MCP- und Datenbankschnittstellen sind kein bilateraler Vertrag und bleiben in
 [API-Referenz](../docs/api-referenz.md) und [Datenmodell](../docs/datenmodell.md) beschrieben.

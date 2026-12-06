@@ -1,7 +1,7 @@
 import type {
   AccessChangeResult, AccessKey, AccessResponse, AddonInfo, BackupFile, BackupsResponse, Catalog, HaEntity, LogResponse, LogSource,
   MigrationSql, MigrationsResponse, Retention, Sensor, SensorDraft, SensorFieldsValue, StatusResponse, StorageResponse,
-  UploadResult,
+  Tariff, TariffDraft, TariffsResponse, UploadResult,
 } from './types'
 
 /* Einziger Ort im Frontend, an dem fetch aufgerufen wird. Basis-Pfad, Header und
@@ -62,6 +62,15 @@ export const api = {
   retention: () => request<Retention>('/retention'),
   updateRetention: (retention: Retention) =>
     request<Retention & { sicherung: string }>('/retention', { method: 'PUT', body: JSON.stringify(retention) }),
+
+  /* Tarifliste und Einstellung der Herkunftssicht (Migration 0007). */
+  tariffs: () => request<TariffsResponse>('/tarife'),
+  createTariff: (tariff: TariffDraft) =>
+    request<Tariff>('/tarife', { method: 'POST', body: JSON.stringify(tariff) }),
+  deleteTariff: (id: number) => request<{ ok: boolean }>(`/tarife/${id}`, { method: 'DELETE' }),
+  updateOriginSetting: (included: boolean) =>
+    request<{ wallboxen_im_hausverbrauch: boolean }>('/herkunft/einstellung', {
+      method: 'PUT', body: JSON.stringify({ wallboxen_im_hausverbrauch: included }) }),
 
   /* Protokoll (M3): neueste zuerst, ältere über die id des letzten Eintrags. */
   log: (source: LogSource | '', beforeId?: number) => {

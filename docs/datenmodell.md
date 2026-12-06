@@ -171,11 +171,34 @@ Nur Datenbank `skytech`; ohne gesetztes Passwort ist die LAN-Anmeldung gesperrt.
 `skytech_admin` neu anlegt, darf `skytech_reader` automatisch lesen. Zugang aus VSCode:
 [datenbankzugang.md](datenbankzugang.md).
 
+## Herkunft und Kosten der Ladeenergie (Migration 0007)
+
+Vertrag [EVMS–Data Insight 0.7](../contract/contract_evms_data_insight/contract_evms_data_insight.md#herkunft-und-kosten-v1-data-insight-implementiert),
+Rollen nach Vertrag HEMS–Data Insight 0.5.
+
+| Objekt | Inhalt |
+|---|---|
+| `skytech_config.tarif` | `gueltig_ab` (Datum, eindeutig), `arbeitspreis_eur_kwh`, `einspeiseverguetung_eur_kwh`, `notiz`. Ein Eintrag gilt ab seinem Berliner Tag bis zum nächsten |
+| Einstellung `wallboxen_im_hausverbrauch` | `true` (Voreinstellung): der Zähler `hausverbrauch_energie` enthält die Wallboxen, die Sicht zieht ihre Energie ab |
+| `skytech.v_wallbox_herkunft_15min` | je 15 min (`abschnitt`) und Ladepunkt (`geraet`): `energie_kwh`, `bestimmbar`, `rang`, `pv_kwh`, `speicher_kwh`, `netz_kwh`, `ohne_quelle_kwh`, `preis_eur_kwh`, `arbeitspreis_eur_kwh`, `einspeiseverguetung_eur_kwh`, `kosten_dynamisch_eur`, `kosten_festpreis_eur` |
+
+Rechnung je Abschnitt: Haus ohne Wallboxen aus PV, dann Speicherentladung, dann Netz. Den
+PV-Rest teilen sich Wallboxen und Speicherladung nach dem HEMS-Zuteilungsrang (Rang mit den
+meisten Minuten im Abschnitt, bei Gleichstand der kleinere). Danach erhalten die Wallboxen
+den Speicherrest, Wallboxen und Speicherladung den Netzrest, jeweils in Rangfolge. Was keine
+Quelle deckt, steht in `ohne_quelle_kwh`. Fehlt ein Pflichtzähler (`pv_ist_energie`,
+`netz_bezug_energie`, `hausverbrauch_energie`), deckt eine vorhandene Größe nicht alle
+15 Minuten ab oder fehlt einem Gerät mit Energie der Rang, ist `bestimmbar = false` und die
+Anteile und Kosten bleiben leer. Kosten: Netzanteil × Endpreis (`v_preis`) bzw. ×
+Arbeitspreis, PV- und Speicheranteil × Einspeisevergütung; ohne Preis oder Tarif leer.
+
 ## Geplante EVMS-Anbindung
 
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine neue Rolle,
-Migration, Schreibfunktion oder Auswertung implementiert. Entscheidungen, offene Fragen
-und Abnahmefälle stehen im [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
+zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine Rolle und keine
+Schreibfunktion für EVMS implementiert. Implementiert ist die Herkunfts- und Kostensicht
+`skytech.v_wallbox_herkunft_15min` samt Tarifliste (Migration 0007); sie nutzt nur
+HEMS-Daten. Entscheidungen, offene Fragen und Abnahmefälle stehen im
+[EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

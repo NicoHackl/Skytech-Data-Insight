@@ -38,6 +38,7 @@ export function Layout() {
           <NavLink to="/zugaenge" className={navClass}><Icon name="key" /><span>Zugänge</span></NavLink>
 
           <div className="nav-label">Auswertung</div>
+          <NavLink to="/tarife" className={navClass}><Icon name="chart" /><span>Tarife</span></NavLink>
           {/* Grafana ist keine Route der SPA, sondern ein eigener Dienst im selben Ingress. */}
           <a href={GRAFANA_PATH} className="nav-item"><Icon name="chart" /><span>Grafana</span></a>
         </nav>

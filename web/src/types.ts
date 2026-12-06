@@ -161,6 +161,23 @@ export interface Retention {
   minutenwerte_tage: number | null
 }
 
+/* Tarifliste der Herkunftssicht (Migration 0007). Datum als JJJJ-MM-TT. */
+export interface TariffDraft {
+  gueltig_ab: string
+  arbeitspreis_eur_kwh: number
+  einspeiseverguetung_eur_kwh: number
+  notiz: string | null
+}
+
+export interface Tariff extends TariffDraft {
+  id: number
+}
+
+export interface TariffsResponse {
+  tarife: Tariff[]
+  wallboxen_im_hausverbrauch: boolean
+}
+
 /* Protokoll (M3) */
 
 export type LogSource = 'ui' | 'mcp' | 'system' | 'hems'

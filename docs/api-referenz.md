@@ -153,11 +153,25 @@ entsprechen – Pfade sind ausgeschlossen.
 `<ingress>/grafana/` wird von nginx an Grafana weitergereicht (D-006); die Grafana-HTTP-API liegt
 unter `<ingress_entry>/grafana/api/…`.
 
+## Tarifliste und Herkunft (Migration 0007)
+
+| Aufruf | Wirkung |
+|---|---|
+| `GET api/tarife` | `{tarife: [{id, gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz}], wallboxen_im_hausverbrauch}` – neueste zuerst, Datum als `JJJJ-MM-TT` |
+| `POST api/tarife` | Body `{gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz?}`; Preise 0–10 €/kWh. `422` mit `field_errors` bei ungültigen Werten oder schon belegtem Datum. Protokoll `tarif_angelegt`. Antwort `201` mit dem Eintrag |
+| `DELETE api/tarife/{id}` | Löscht einen Eintrag (`404`, wenn unbekannt). Protokoll `tarif_geloescht` |
+| `PUT api/herkunft/einstellung` | Body `{wallboxen_im_hausverbrauch: true\|false}`; sonst `400`. Protokoll `einstellung_geaendert` |
+
+Logik in `app/tariff_service.py`; die Auswertung selbst ist die Sicht
+`skytech.v_wallbox_herkunft_15min` ([Datenmodell](datenmodell.md#herkunft-und-kosten-der-ladeenergie-migration-0007)).
+
 ## Geplante EVMS-Anbindung
 
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine neue Rolle,
-Migration, Schreibfunktion oder Auswertung implementiert. Entscheidungen, offene Fragen
-und Abnahmefälle stehen im [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
+zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine Rolle und keine
+Schreibfunktion für EVMS implementiert. Implementiert ist die Herkunfts- und Kostensicht
+`skytech.v_wallbox_herkunft_15min` samt Tarifliste (Migration 0007); sie nutzt nur
+HEMS-Daten. Entscheidungen, offene Fragen und Abnahmefälle stehen im
+[EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

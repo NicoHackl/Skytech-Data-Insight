@@ -114,6 +114,7 @@ Seitenwechsel nicht neu montiert werden.
     <Route path="/sensoren/:id" element={<SensorBearbeiten />} />
     <Route path="/sicherungen" element={<Sicherungen />} />
     <Route path="/speicher" element={<Speicher />} />
+    <Route path="/tarife" element={<Tarife />} />
     <Route path="/protokoll" element={<Protokoll />} />
     <Route path="/migrationen" element={<Migrationen />} />
     <Route path="/zugaenge" element={<Zugaenge />} />

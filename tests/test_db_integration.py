@@ -65,7 +65,7 @@ async def pools():
     collector_pool = await _pool("skytech_collector")
     async with app_pool.acquire() as connection:
         applied = await migration_runner.migrate(connection, migration_runner.discover(site_dir=Path("/nonexistent")))
-        assert [m.version for m in applied] == [1, 2, 3, 4, 5]
+        assert [m.version for m in applied] == [1, 2, 3, 4, 5, 6, 7]
         assert await connection.fetchval("SELECT bezeichnung FROM skytech.groesse WHERE schluessel = 'preis'") == "Preis"
     yield app_pool, collector_pool
     await collector_pool.close()
@@ -448,7 +448,7 @@ async def _sichern(connection, entity_id, quelle="ha", name=None, kategorie="ver
 
 async def test_hems_role_only_reads_and_calls_functions(clean, hems):
     async with hems.acquire() as connection:
-        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.4"
+        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.5"
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_hems_rolle_1min") == 0
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_messwert_15min") == 0
         for statement in (
@@ -696,6 +696,106 @@ async def test_hems_rang_role_without_unit(clean, hems):
         rows = await connection.fetch(
             "SELECT zeit, letzter FROM skytech.v_hems_rolle_1min WHERE rolle = 'rang:wallbox_1' ORDER BY zeit")
     assert [(row["zeit"], row["letzter"]) for row in rows] == [(start, 1.0), (start + timedelta(minutes=2), 2.0)]
+
+
+async def _herkunft_daten(app_pool, collector_pool, hems, start, rang_b=True):
+    """Vertragsbeispiel: 6 kWh PV, Haus 2 kWh ohne Wallboxen, A (Rang 1) und B (Rang 2) je 3 kWh."""
+    async with hems.acquire() as connection:
+        counters = {}
+        for rolle, kwh in (("pv_ist_energie", 6.0), ("netz_bezug_energie", 2.0), ("hausverbrauch_energie", 8.0)):
+            counters[rolle] = (await _sichern(connection, f"sensor.{rolle}", kategorie="netz", groesse="energie",
+                                              einheit="kWh", zaehler=True), kwh)
+            await connection.execute("SELECT skytech.hems_zuordnen($1, $2)", rolle, counters[rolle][0])
+        series = []
+        for geraet, rang in (("a", 1), ("b", 2)):
+            energie = await _sichern(connection, f"hems.energie_{geraet}", quelle="hems", groesse="energie", einheit="Wh")
+            await connection.execute("SELECT skytech.hems_zuordnen($1, $2)", f"energie:{geraet}", energie)
+            rang_id = await _sichern(connection, f"hems.rang_{geraet}", quelle="hems", kategorie="sonstiges",
+                                     groesse="sonstiges", einheit=None)
+            await connection.execute("SELECT skytech.hems_zuordnen($1, $2)", f"rang:{geraet}", rang_id)
+            minutes = [start + timedelta(minutes=i) for i in range(15)]
+            await connection.execute("SELECT skytech.hems_messwerte_schreiben($1, $2, $3)", energie,
+                                     minutes, [200.0] * 15)
+            if geraet == "a" or rang_b:
+                await connection.execute("SELECT skytech.hems_messwerte_schreiben($1, $2, $3)", rang_id,
+                                         minutes, [float(rang)] * 15)
+            series += [energie, rang_id]
+    async with app_pool.acquire() as connection:
+        for sensor_id, kwh in counters.values():
+            await connection.executemany(
+                "INSERT INTO skytech.messwert VALUES ($1, $2, $3, NULL)",
+                # Zuwachs einer Minute zählt gegen den letzten Wert der Vorminute.
+                [(start + timedelta(minutes=i, seconds=30), sensor_id, 100.0 + kwh * (i + 1) / 15)
+                 for i in range(-1, 15)])
+    async with collector_pool.acquire() as connection:
+        await minute_values.compute(connection, start - timedelta(minutes=1), start + timedelta(minutes=15),
+                                    [sensor_id for sensor_id, _ in counters.values()] + series)
+
+
+async def test_wallbox_herkunft_nach_vertragsbeispiel(clean, hems):
+    """EVMS–Data Insight 0.7: A erhält 3 kWh PV, B 1 kWh PV und 2 kWh Netz; Festpreis mit Tarifliste."""
+    app_pool, collector_pool = clean
+    start = minute_values.floor_minute(datetime.now(timezone.utc)) - timedelta(hours=1)
+    start = start.replace(minute=start.minute - start.minute % 15)
+    await _herkunft_daten(app_pool, collector_pool, hems, start)
+    async with app_pool.acquire() as connection:
+        await connection.execute("INSERT INTO skytech_config.tarif (gueltig_ab, arbeitspreis_eur_kwh, "
+                                 "einspeiseverguetung_eur_kwh) VALUES ('2020-01-01', 0.30, 0.08)")
+        rows = {row["geraet"]: row for row in await connection.fetch(
+            "SELECT * FROM skytech.v_wallbox_herkunft_15min WHERE abschnitt = $1", start)}
+    assert set(rows) == {"a", "b"}
+    a, b = rows["a"], rows["b"]
+    assert a["bestimmbar"] and b["bestimmbar"] and (a["rang"], b["rang"]) == (1, 2)
+    assert a["energie_kwh"] == pytest.approx(3.0) and b["energie_kwh"] == pytest.approx(3.0)
+    assert (a["pv_kwh"], a["speicher_kwh"], a["netz_kwh"]) == pytest.approx((3.0, 0.0, 0.0))
+    assert (b["pv_kwh"], b["speicher_kwh"], b["netz_kwh"]) == pytest.approx((1.0, 0.0, 2.0))
+    assert b["ohne_quelle_kwh"] == pytest.approx(0.0, abs=1e-9)
+    assert a["kosten_festpreis_eur"] == pytest.approx(0.24)
+    assert b["kosten_festpreis_eur"] == pytest.approx(0.68)
+    # Ohne dynamischen Preis bleibt dieser Wert leer.
+    assert a["kosten_dynamisch_eur"] is None
+    # Enthält der Hauszähler die Wallboxen nicht, ist er ganz Hausverbrauch: für A bleibt keine Quelle.
+    async with app_pool.acquire() as connection:
+        await connection.execute("UPDATE skytech_config.einstellung SET wert = 'false' "
+                                 "WHERE schluessel = 'wallboxen_im_hausverbrauch'")
+        try:
+            row = await connection.fetchrow("SELECT pv_kwh, ohne_quelle_kwh FROM skytech.v_wallbox_herkunft_15min "
+                                            "WHERE abschnitt = $1 AND geraet = 'a'", start)
+        finally:
+            await connection.execute("UPDATE skytech_config.einstellung SET wert = 'true' "
+                                     "WHERE schluessel = 'wallboxen_im_hausverbrauch'")
+    assert row["pv_kwh"] == pytest.approx(0.0, abs=1e-9) and row["ohne_quelle_kwh"] == pytest.approx(3.0)
+
+
+async def test_wallbox_herkunft_ohne_rang_nicht_bestimmbar(clean, hems):
+    app_pool, collector_pool = clean
+    start = minute_values.floor_minute(datetime.now(timezone.utc)) - timedelta(hours=2)
+    start = start.replace(minute=start.minute - start.minute % 15)
+    await _herkunft_daten(app_pool, collector_pool, hems, start, rang_b=False)
+    async with app_pool.acquire() as connection:
+        rows = await connection.fetch(
+            "SELECT geraet, bestimmbar, pv_kwh FROM skytech.v_wallbox_herkunft_15min WHERE abschnitt = $1", start)
+    assert {(row["geraet"], row["bestimmbar"], row["pv_kwh"]) for row in rows} == {("a", False, None),
+                                                                                    ("b", False, None)}
+
+
+async def test_tarifliste_und_einstellung(clean):
+    app_pool, _ = clean
+    import tariff_service
+    async with app_pool.acquire() as connection:
+        assert await tariff_service.read_wallbox_setting(connection) is True
+        await tariff_service.set_wallbox_setting(connection, False)
+        assert await tariff_service.read_wallbox_setting(connection) is False
+        await tariff_service.set_wallbox_setting(connection, True)
+        tariff = tariff_service.validate_tariff({"gueltig_ab": "2031-01-01", "arbeitspreis_eur_kwh": 0.3,
+                                                 "einspeiseverguetung_eur_kwh": 0.08})
+        created = await tariff_service.add_tariff(connection, tariff)
+        assert created["gueltig_ab"] == "2031-01-01" and created["arbeitspreis_eur_kwh"] == 0.3
+        with pytest.raises(tariff_service.TariffError):
+            await tariff_service.add_tariff(connection, tariff)
+        assert created in await tariff_service.list_tariffs(connection)
+        assert (await tariff_service.delete_tariff(connection, created["id"]))["id"] == created["id"]
+        assert await tariff_service.delete_tariff(connection, created["id"]) is None
 
 
 async def test_hems_counter_roles_and_cleanup_of_carried_minutes(clean, hems):
