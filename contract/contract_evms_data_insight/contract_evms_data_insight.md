@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.5 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.6 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
 
 Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
 implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
@@ -57,18 +57,19 @@ Wallboxzähler sind Ladeenergie am Messpunkt, nicht Batterieenergie.
 
 ## Herkunft und Kosten (V1, Entwurf)
 
-EVMS liefert nur gemessene Energieabschnitte samt der in diesem Abschnitt
-wirksamen HEMS-Priorität des Ladepunkts und seiner Position in der HEMS-Geräteliste. Data Insight berechnet Herkunft und
+EVMS liefert nur gemessene Energieabschnitte samt HEMS-Gerätename des Ladepunkts. Data Insight berechnet Herkunft und
 Kosten in einer Lesesicht. Grundlage sind die HEMS-Zählerrollen
 (`pv_ist_energie`, `speicher_entladen_energie:*`, `netz_bezug_energie`,
-`hausverbrauch_energie`) und der Endpreis `preis` nach Vertrag HEMS–Data Insight.
+`hausverbrauch_energie`), der Endpreis `preis` und der Zuteilungsrang
+`rang:<geraet>` nach Vertrag HEMS–Data Insight.
 
 Die Wallboxen sind nachrangig. Je Bilanzabschnitt deckt zuerst das Haus ohne
 Wallboxen seinen Verbrauch aus PV, dann aus Speicherentladung, dann aus dem Netz.
 Die Wallboxen erhalten den Rest in derselben Quellenreihenfolge. Den PV-Rest
-teilen sich Wallboxen und Speicherladung nach ihrer HEMS-Priorität (kleinere
-Zahl zuerst). Bei gleicher Priorität gilt wie in der HEMS-Regelung die
-Reihenfolge der Geräteliste. Aufgeteilt wird nicht.
+teilen sich Wallboxen und Speicherladung nach dem Zuteilungsrang des HEMS, also
+wie in der Regelung: Priorität, bei Gleichstand Reihenfolge der Geräteliste,
+eine Wallbox auf „Schnell“ vorrangig. Aufgeteilt wird nicht. Fehlt der Rang in
+einem Abschnitt, kennzeichnet die Sicht die Herkunft dort als nicht bestimmbar.
 
 Ob `hausverbrauch_energie` die Wallboxen enthält, legt eine Einstellung in Data
 Insight fest (kein HA-Helfer). Voreinstellung: enthalten. Dann zieht die Sicht
@@ -104,7 +105,6 @@ Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvol
 
 ## Noch zu entscheiden und zu testen
 
-Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Quelle der
-Speicher-Ladepriorität für die Sicht, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
+Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.
