@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.3 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.4 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
 
 Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
 implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
@@ -54,7 +54,29 @@ Maschinenzeitpunkte als eindeutig zonierte Zeitpunkte speichern. Monats-/Jahresa
 nach `Europe/Berlin`, einschließlich Zeitumstellung. Grenzüberschreitende Sitzungen
 anhand zeitlicher Energieabschnitte aufteilen; keine gesamte Sitzung dem Startmonat zuweisen.
 Wallboxzähler sind Ladeenergie am Messpunkt, nicht Batterieenergie.
-PV-/Netz-/Speicheranteile und Kosten bleiben offen bis zur vereinbarten Berechnungsregel.
+
+## Herkunft und Kosten (V1, Entwurf)
+
+EVMS liefert nur gemessene Energieabschnitte samt der in diesem Abschnitt
+wirksamen HEMS-Priorität des Ladepunkts. Data Insight berechnet Herkunft und
+Kosten in einer Lesesicht. Grundlage sind die HEMS-Zählerrollen
+(`pv_ist_energie`, `speicher_entladen_energie:*`, `netz_bezug_energie`,
+`hausverbrauch_energie`) und der Endpreis `preis` nach Vertrag HEMS–Data Insight.
+
+Die Wallboxen sind nachrangig. Je Bilanzabschnitt deckt zuerst das Haus ohne
+Wallboxen seinen Verbrauch aus PV, dann aus Speicherentladung, dann aus dem Netz.
+Die Wallboxen erhalten den Rest in derselben Quellenreihenfolge, untereinander
+nach ihrer Priorität (kleinere Zahl zuerst).
+
+Beispiel: 6 kWh PV, 0 kWh Speicher, Haus 2 kWh. Wallbox A (Priorität 1) lädt
+3 kWh, Wallbox B (Priorität 2) 3 kWh. A erhält 3 kWh PV, B 1 kWh PV und 2 kWh Netz.
+
+Kosten werden parallel ausgewiesen. „Dynamisch“ bewertet den Netzanteil mit dem
+Endpreis des Slots, „Festpreis“ mit dem zentralen Arbeitspreis. PV- und
+Speicheranteil kosten die entgangene Einspeisevergütung. Fehlt der dynamische
+Preis, bleibt dieser Wert leer. Arbeitspreis und Einspeisevergütung pflegt der
+Betreiber in Data Insight als Tarifliste mit Gültig-ab-Datum. Eine Änderung gilt
+nur ab ihrem Datum.
 
 Zählerrücksprünge, Reset und Messlücken müssen ausdrücklich behandelt werden. Die bestehende
 generische Data-Insight-Zählerverdichtung allein beweist keine korrekte EV-Sitzung.
@@ -62,15 +84,20 @@ Keine fehlende Fahrzeugzuordnung, Energie oder Quellenaufteilung erfinden.
 
 ## Ausfall, Aufbewahrung und Sicherung
 
-Vorgesehen ist ein dauerhafter EVMS-Puffer mit bestätigter Übertragung und Wiederholung.
-Größe, Überlaufverhalten und dauerhafter Konfigurationsbesitz sind noch abzustimmen.
+Die EVMS-Konfiguration (Fahrzeuge, Erkennungsmerkmale, Ladepunktverknüpfung)
+liegt führend lokal im EVMS-Add-on und ist im HA-Backup enthalten. EVMS läuft
+ohne Data Insight. Data Insight erhält eine versionierte Kopie für die Historie.
+EVMS puffert Abschnitte und Vorgänge dauerhaft lokal bis 30 Tage, überträgt
+bestätigt und wiederholt nach Ausfall. Vor Erreichen der Grenze warnt EVMS. Bei
+Überlauf verdichtet es die ältesten Abschnitte zu Tagessummen statt sie zu
+löschen und kennzeichnet sie entsprechend.
 Ein Data-Insight-Ausfall darf nicht in veraltete positive Ladefreigaben münden.
 Backups müssen Fahrzeug-/Zuordnungsdaten und Sitzungen gemeinsam wiederherstellen.
 Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvollziehbar bleiben.
 
 ## Noch zu entscheiden und zu testen
 
-Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Auswertungsumfang,
-Puffergrenzen, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
+Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Abgrenzung des
+Hausverbrauchs, Reihenfolge gegenüber Speicherladung, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.

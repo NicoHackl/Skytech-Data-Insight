@@ -23,11 +23,11 @@ Sitzungen. Data Insight speichert sie außerhalb der Echtzeitregelung.
 
 | Schritt | Entscheidung oder Arbeit | Abnahme |
 |---|---|---|
-| Auswertung | Gemessene Energie je Zeitabschnitt und Sitzung nach realem Auto, Fahrzeugplatz, Anschluss, Auto und Anschluss sowie Gastkennung bereitstellen. Anzeige in EVMS oder ergänzend Grafana klären. | Ein Wechsel von VW auf Audi erhält die Einzelsummen und die gemeinsame Summe für den Fahrzeugplatz. |
+| Auswertung | Gemessene Energie je Zeitabschnitt und Sitzung nach realem Auto, Fahrzeugplatz, Anschluss, Auto und Anschluss sowie Gastkennung bereitstellen. Anzeige im EVMS-Ingress, ergänzend Grafana. | Ein Wechsel von VW auf Audi erhält die Einzelsummen und die gemeinsame Summe für den Fahrzeugplatz. |
 | Zuordnung | Zeitliche 1:1-Beziehungen, Gastzulassung und nachvollziehbare rückwirkende Korrekturen abbilden. Korrekturrechte festlegen. Ein Vorgang reicht vom Anstecken bis zum Abstecken; späte Erkennung ordnet ihn ganz zu. | Ein Gast lädt 8 und 5 kWh an zwei Anschlüssen, ein anonymer Gast weitere 3 kWh. Nach Zuordnung der ersten beiden Vorgänge stehen 13 kWh beim Fahrzeug, 16 kWh bei „damals als Gast geladen“ und insgesamt weiterhin 16 kWh. |
 | Messung | Quelle, Einheit, zeitliche Auflösung, Messlücken, Zählerrücksprünge und Aufbewahrung vereinbaren. | Eine Sitzung über eine Monatsgrenze wird anhand ihrer Zeitabschnitte aufgeteilt. Rohwertlöschung und Zeitumstellung verfälschen die Jahressumme nicht. |
-| Übertragung | Mit EVMS Funktionssignaturen, Revisionen, Puffergrenzen und Überlaufverhalten festlegen. Rolle, Migration und Funktionen in Data Insight implementieren. | Wiederholung, veraltete Revision und Teilfehler erzeugen keine Doppelzählung. Bei DB-Ausfall kann EVMS puffern und später bestätigt übertragen. |
+| Übertragung | Mit EVMS Funktionssignaturen und Revisionen festlegen (Puffer 30 Tage, danach Verdichtung). Rolle, Migration und Funktionen in Data Insight implementieren. | Wiederholung, veraltete Revision und Teilfehler erzeugen keine Doppelzählung. Bei DB-Ausfall kann EVMS puffern und später bestätigt übertragen. |
 | Betrieb | Sicherung und Wiederherstellung von Zuordnungen, Sitzungen und Energieabschnitten gemeinsam prüfen. | Nach Wiederherstellung stimmen Referenzen und Vergleichssummen. |
+| Herkunft und Kosten | Tarifliste (Arbeitspreis, Einspeisevergütung, gültig ab) mit Oberfläche; Lesesicht für PV-/Speicher-/Netzanteil mit nachrangigen Wallboxen und parallelen Kosten dynamisch und Festpreis. [Regel](../contract/contract_evms_data_insight/contract_evms_data_insight.md#herkunft-und-kosten-v1-entwurf). | Beispiel aus dem Vertrag ergibt A 3 kWh PV, B 1 kWh PV und 2 kWh Netz. Eine Preisänderung rechnet ältere Zeiträume nicht um. |
 
-Die Zuordnung von Energie zu PV, Netz oder Speicher, Kosten und mögliche
-externe Importe bedürfen eigener fachlicher Regeln. [Gemeinsamer V1-Plan](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/docs/umsetzungsplan.md)
+Externe Importe bedürfen eigener fachlicher Regeln. [Gemeinsamer V1-Plan](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/docs/umsetzungsplan.md)
