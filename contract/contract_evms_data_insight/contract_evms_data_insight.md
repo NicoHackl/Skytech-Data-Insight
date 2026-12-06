@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.2 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
+**Version: 0.3 — 06.12.2026. Status: Entwurf auf beiden Seiten.**
 
 Kein Schema, keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits
 implementiert. Beide Kopien liegen wortgleich am selben relativen Pfad.
@@ -33,7 +33,10 @@ Ihre Zuordnung ist je Zeitraum 1:1. So bleiben VW und Audi nach einem Wechsel
 getrennt auswertbar, während der Fahrzeugplatz beide Zeiträume umfasst.
 Umbenennen und Archivieren erhalten die Historie.
 
-Jeder Vorgang hält die Zulassung zum Ladezeitpunkt fest. Für eine Gastladung
+Ein Ladevorgang reicht vom Anstecken bis zum Abstecken und umfasst alle Pausen
+und Ladephasen dazwischen. Wird ein Gast während des Vorgangs erkannt, gehört der
+ganze Vorgang dem erkannten Fahrzeug. Die Gastzulassung bis zum Erkennungszeitpunkt
+bleibt am Vorgang sichtbar. Jeder Vorgang hält die Zulassung zum Ladezeitpunkt fest. Für eine Gastladung
 sind Fahrzeug und Erkennungsmerkmal optional. Die gemessene Energie zählt zum
 Ladepunkt und zur Gastsumme über alle Ladepunkte. Liegt eine wiedererkennbare
 Kennung vor, ist zusätzlich deren Summe auswertbar. Der Betreiber kann frühere
@@ -67,7 +70,7 @@ Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvol
 
 ## Noch zu entscheiden und zu testen
 
-Sitzungsgrenzen, Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Auswertungsumfang,
+Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Auswertungsumfang,
 Puffergrenzen, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.

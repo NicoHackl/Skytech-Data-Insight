@@ -6,6 +6,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 Die Add-on-Version in `config.yaml` wird bei jedem Merge nach `main` automatisch
 um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
+## EVMS-Vorbereitung — 06.12.2026
+
+- Vertrag EVMS-Data-Insight 0.3: Ladevorgang vom Anstecken bis Abstecken, späte Erkennung eines Gasts ordnet den ganzen Vorgang dem Fahrzeug zu. Reiner Entwurf, gemeinsam mit Skytech-EVMS.
+
 ## EVMS-Vorbereitung — 21.10.2026
 
 - Vertrag und Dokumentation für Fahrzeug- und Ladehistorie ergänzt; reiner Entwurf,
