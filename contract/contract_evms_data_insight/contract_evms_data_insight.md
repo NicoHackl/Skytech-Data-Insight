@@ -91,10 +91,11 @@ wie in der Regelung: Priorität, bei Gleichstand Reihenfolge der Geräteliste,
 eine Wallbox auf „Schnell“ vorrangig. Aufgeteilt wird nicht. Fehlt der Rang in
 einem Abschnitt, kennzeichnet die Sicht die Herkunft dort als nicht bestimmbar.
 
-Ob `hausverbrauch_energie` die Wallboxen enthält, legt eine Einstellung in Data
-Insight fest (kein HA-Helfer). Voreinstellung: enthalten. Dann zieht die Sicht
-die gemessene Wallboxenergie vom Hausverbrauch ab. Die Einstellung wird nach
-der Installation der go-e geprüft.
+Ob `hausverbrauch_energie` eine Wallbox enthält, meldet seit 07.12.2026 das HEMS je
+Gerät (Rolle `im_haus:<geraet>`, Vertrag HEMS–Data Insight 0.6, Bereich „Energie“ im
+HEMS); die frühere Einstellung in Data Insight entfällt (Migration 0009). Ohne Kennzeichen
+gilt die Wallbox als enthalten. Für enthaltene Wallboxen zieht die Sicht die gemessene
+Wallboxenergie vom Hausverbrauch ab. Nach der Installation der go-e prüfen.
 
 Beispiel: 6 kWh PV, 0 kWh Speicher, Haus 2 kWh. Wallbox A (Priorität 1) lädt
 3 kWh, Wallbox B (Priorität 2) 3 kWh. A erhält 3 kWh PV, B 1 kWh PV und 2 kWh Netz.

@@ -179,7 +179,7 @@ Rollen nach Vertrag HEMS–Data Insight 0.5.
 | Objekt | Inhalt |
 |---|---|
 | `skytech_config.tarif` | `gueltig_ab` (Datum, eindeutig), `arbeitspreis_eur_kwh`, `einspeiseverguetung_eur_kwh`, `notiz`. Ein Eintrag gilt ab seinem Berliner Tag bis zum nächsten |
-| Einstellung `wallboxen_im_hausverbrauch` | `true` (Voreinstellung): der Zähler `hausverbrauch_energie` enthält die Wallboxen, die Sicht zieht ihre Energie ab |
+| Kennzeichen `im_haus:<geraet>` | Seit Migration 0009 meldet das HEMS je Wallbox, ob sie im Zähler `hausverbrauch_energie` steckt (1/0 je Minute, Mehrheit im Abschnitt, ohne Kennzeichen: enthalten); die frühere Einstellung `wallboxen_im_hausverbrauch` entfällt |
 | `skytech.v_wallbox_herkunft_15min` | je 15 min (`abschnitt`) und Ladepunkt (`geraet`): `energie_kwh`, `bestimmbar`, `rang`, `pv_kwh`, `speicher_kwh`, `netz_kwh`, `ohne_quelle_kwh`, `preis_eur_kwh`, `arbeitspreis_eur_kwh`, `einspeiseverguetung_eur_kwh`, `kosten_dynamisch_eur`, `kosten_festpreis_eur` |
 
 Rechnung je Abschnitt: Haus ohne Wallboxen aus PV, dann Speicherentladung, dann Netz. Den

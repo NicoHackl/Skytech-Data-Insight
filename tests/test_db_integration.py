@@ -65,7 +65,7 @@ async def pools():
     collector_pool = await _pool("skytech_collector")
     async with app_pool.acquire() as connection:
         applied = await migration_runner.migrate(connection, migration_runner.discover(site_dir=Path("/nonexistent")))
-        assert [m.version for m in applied] == [1, 2, 3, 4, 5, 6, 7, 8]
+        assert [m.version for m in applied] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
         assert await connection.fetchval("SELECT bezeichnung FROM skytech.groesse WHERE schluessel = 'preis'") == "Preis"
     yield app_pool, collector_pool
     await collector_pool.close()
@@ -448,7 +448,7 @@ async def _sichern(connection, entity_id, quelle="ha", name=None, kategorie="ver
 
 async def test_hems_role_only_reads_and_calls_functions(clean, hems):
     async with hems.acquire() as connection:
-        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.5"
+        assert await connection.fetchval("SELECT version FROM skytech.v_hems_vertrag") == "0.6"
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_hems_rolle_1min") == 0
         assert await connection.fetchval("SELECT count(*) FROM skytech.v_messwert_15min") == 0
         for statement in (
@@ -754,17 +754,22 @@ async def test_wallbox_herkunft_nach_vertragsbeispiel(clean, hems):
     assert b["kosten_festpreis_eur"] == pytest.approx(0.68)
     # Ohne dynamischen Preis bleibt dieser Wert leer.
     assert a["kosten_dynamisch_eur"] is None
-    # Enthält der Hauszähler die Wallboxen nicht, ist er ganz Hausverbrauch: für A bleibt keine Quelle.
+    # Meldet das HEMS, dass A nicht im Gesamtzähler steckt, bleibt A im Hausverbrauch: Haus = 8 − 3 (B) = 5 kWh.
+    # PV 6 → 1 kWh Rest; A (Rang 1) erhält 1 kWh PV und die 2 kWh Netz, für B bleibt keine Quelle.
+    async with hems.acquire() as connection:
+        flag = await _sichern(connection, "hems.im_haus_a", quelle="hems", kategorie="sonstiges", groesse="zustand",
+                              einheit=None)
+        await connection.execute("SELECT skytech.hems_zuordnen('im_haus:a', $1)", flag)
+        await connection.execute("SELECT skytech.hems_messwerte_schreiben($1, $2, $3)", flag,
+                                 [start + timedelta(minutes=i) for i in range(15)], [0.0] * 15)
+    async with collector_pool.acquire() as connection:
+        await minute_values.compute(connection, start, start + timedelta(minutes=15), [flag])
     async with app_pool.acquire() as connection:
-        await connection.execute("UPDATE skytech_config.einstellung SET wert = 'false' "
-                                 "WHERE schluessel = 'wallboxen_im_hausverbrauch'")
-        try:
-            row = await connection.fetchrow("SELECT pv_kwh, ohne_quelle_kwh FROM skytech.v_wallbox_herkunft_15min "
-                                            "WHERE abschnitt = $1 AND geraet = 'a'", start)
-        finally:
-            await connection.execute("UPDATE skytech_config.einstellung SET wert = 'true' "
-                                     "WHERE schluessel = 'wallboxen_im_hausverbrauch'")
-    assert row["pv_kwh"] == pytest.approx(0.0, abs=1e-9) and row["ohne_quelle_kwh"] == pytest.approx(3.0)
+        rows = {r["geraet"]: r for r in await connection.fetch(
+            "SELECT geraet, pv_kwh, netz_kwh, ohne_quelle_kwh FROM skytech.v_wallbox_herkunft_15min "
+            "WHERE abschnitt = $1", start)}
+    assert rows["a"]["pv_kwh"] == pytest.approx(1.0) and rows["a"]["netz_kwh"] == pytest.approx(2.0)
+    assert rows["b"]["pv_kwh"] == pytest.approx(0.0, abs=1e-9) and rows["b"]["ohne_quelle_kwh"] == pytest.approx(3.0)
 
 
 async def test_wallbox_herkunft_ohne_rang_nicht_bestimmbar(clean, hems):
@@ -783,10 +788,8 @@ async def test_tarifliste_und_einstellung(clean):
     app_pool, _ = clean
     import tariff_service
     async with app_pool.acquire() as connection:
-        assert await tariff_service.read_wallbox_setting(connection) is True
-        await tariff_service.set_wallbox_setting(connection, False)
-        assert await tariff_service.read_wallbox_setting(connection) is False
-        await tariff_service.set_wallbox_setting(connection, True)
+        assert await connection.fetchval("SELECT count(*) FROM skytech_config.einstellung "
+                                         "WHERE schluessel = 'wallboxen_im_hausverbrauch'") == 0
         tariff = tariff_service.validate_tariff({"gueltig_ab": "2031-01-01", "arbeitspreis_eur_kwh": 0.3,
                                                  "einspeiseverguetung_eur_kwh": 0.08})
         created = await tariff_service.add_tariff(connection, tariff)

@@ -157,10 +157,9 @@ unter `<ingress_entry>/grafana/api/…`.
 
 | Aufruf | Wirkung |
 |---|---|
-| `GET api/tarife` | `{tarife: [{id, gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz}], wallboxen_im_hausverbrauch}` – neueste zuerst, Datum als `JJJJ-MM-TT` |
+| `GET api/tarife` | `{tarife: [{id, gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz}]}` – neueste zuerst, Datum als `JJJJ-MM-TT` |
 | `POST api/tarife` | Body `{gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz?}`; Preise 0–10 €/kWh. `422` mit `field_errors` bei ungültigen Werten oder schon belegtem Datum. Protokoll `tarif_angelegt`. Antwort `201` mit dem Eintrag |
 | `DELETE api/tarife/{id}` | Löscht einen Eintrag (`404`, wenn unbekannt). Protokoll `tarif_geloescht` |
-| `PUT api/herkunft/einstellung` | Body `{wallboxen_im_hausverbrauch: true\|false}`; sonst `400`. Protokoll `einstellung_geaendert` |
 
 Logik in `app/tariff_service.py`; die Auswertung selbst ist die Sicht
 `skytech.v_wallbox_herkunft_15min` ([Datenmodell](datenmodell.md#herkunft-und-kosten-der-ladeenergie-migration-0007)).

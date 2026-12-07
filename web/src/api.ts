@@ -68,9 +68,6 @@ export const api = {
   createTariff: (tariff: TariffDraft) =>
     request<Tariff>('/tarife', { method: 'POST', body: JSON.stringify(tariff) }),
   deleteTariff: (id: number) => request<{ ok: boolean }>(`/tarife/${id}`, { method: 'DELETE' }),
-  updateOriginSetting: (included: boolean) =>
-    request<{ wallboxen_im_hausverbrauch: boolean }>('/herkunft/einstellung', {
-      method: 'PUT', body: JSON.stringify({ wallboxen_im_hausverbrauch: included }) }),
 
   /* Protokoll (M3): neueste zuerst, ältere über die id des letzten Eintrags. */
   log: (source: LogSource | '', beforeId?: number) => {

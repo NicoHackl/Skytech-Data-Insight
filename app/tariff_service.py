@@ -1,19 +1,17 @@
-"""Tarifliste und Einstellung der Herkunftssicht (Migration 0007).
+"""Tarifliste der Herkunftssicht (Migration 0007).
 
 Vertrag contract_evms_data_insight 0.7, Abschnitt „Herkunft und Kosten“: Arbeitspreis
 und Einspeisevergütung pflegt der Betreiber mit Gültig-ab-Datum; eine Änderung gilt nur
-ab ihrem Datum. Die Einstellung `wallboxen_im_hausverbrauch` sagt, ob der Zähler
-`hausverbrauch_energie` die Wallboxen enthält. Protokoll schreibt der Aufrufer.
+ab ihrem Datum. Ob eine Wallbox im Hausverbrauch-Zähler steckt, meldet seit Migration 0009
+das HEMS je Gerät (Vertrag contract_hems_data_insight 0.6). Protokoll schreibt der Aufrufer.
 """
 
 import datetime
-import json
 import math
 from typing import Any
 
 import asyncpg
 
-WALLBOX_KEY = "wallboxen_im_hausverbrauch"
 MAX_PRICE_EUR_KWH = 10.0
 
 
@@ -89,15 +87,3 @@ async def delete_tariff(connection: asyncpg.Connection, tariff_id: int) -> dict[
         "DELETE FROM skytech_config.tarif WHERE id = $1 "
         "RETURNING id, gueltig_ab, arbeitspreis_eur_kwh, einspeiseverguetung_eur_kwh, notiz", tariff_id)
     return _row(row) if row else None
-
-
-async def read_wallbox_setting(connection: asyncpg.Connection) -> bool:
-    value = await connection.fetchval(
-        "SELECT wert FROM skytech_config.einstellung WHERE schluessel = $1", WALLBOX_KEY)
-    return True if value is None else bool(json.loads(value))
-
-
-async def set_wallbox_setting(connection: asyncpg.Connection, included: bool) -> None:
-    await connection.execute(
-        "UPDATE skytech_config.einstellung SET wert = $1::jsonb, geaendert_am = now() WHERE schluessel = $2",
-        json.dumps(included), WALLBOX_KEY)

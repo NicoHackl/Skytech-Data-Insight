@@ -175,7 +175,6 @@ export interface Tariff extends TariffDraft {
 
 export interface TariffsResponse {
   tarife: Tariff[]
-  wallboxen_im_hausverbrauch: boolean
 }
 
 /* Protokoll (M3) */

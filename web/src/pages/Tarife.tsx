@@ -101,29 +101,6 @@ export function Tarife() {
               <TariffForm onSaved={load} />
             </div>
 
-            <div className="card section-card">
-              <div className="card-head">
-                <div>
-                  <h2>Hausverbrauch</h2>
-                  <div className="sub">Wie die Herkunftssicht den Zähler hausverbrauch_energie liest</div>
-                </div>
-              </div>
-              <div className="card-body">
-                <label className="switch">
-                  <input type="checkbox" checked={data.wallboxen_im_hausverbrauch} disabled={busy}
-                         onChange={(event) => {
-                           const included = event.target.checked
-                           void run(() => api.updateOriginSetting(included),
-                             included ? 'Hausverbrauch enthält die Wallboxen.' : 'Hausverbrauch ohne Wallboxen.')
-                         }} />
-                  <span className="track" />
-                  <span className="switch-label">
-                    Zähler enthält die Wallboxen
-                    <small>Dann zieht die Sicht die gemessene Wallbox-Energie vom Hausverbrauch ab. Nach der Installation der Wallbox prüfen.</small>
-                  </span>
-                </label>
-              </div>
-            </div>
           </>
         ) : null}
       </div>

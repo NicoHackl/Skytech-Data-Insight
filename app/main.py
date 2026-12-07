@@ -376,10 +376,7 @@ class AdminService:
 
     async def handle_tariffs(self, _request: web.Request) -> web.Response:
         async with self._require_database().acquire() as connection:
-            return json_response({
-                "tarife": await tariff_service.list_tariffs(connection),
-                "wallboxen_im_hausverbrauch": await tariff_service.read_wallbox_setting(connection),
-            })
+            return json_response({"tarife": await tariff_service.list_tariffs(connection)})
 
     async def handle_create_tariff(self, request: web.Request) -> web.Response:
         try:
@@ -402,17 +399,6 @@ class AdminService:
                 return error_response("Tarif nicht gefunden.", 404)
             await sensor_service.log_change(connection, request_user(request), "tarif_geloescht", deleted)
         return json_response({"ok": True})
-
-    async def handle_update_wallbox_setting(self, request: web.Request) -> web.Response:
-        body = await self._json_body(request)
-        value = body.get("wallboxen_im_hausverbrauch") if isinstance(body, dict) else None
-        if not isinstance(value, bool):
-            return error_response("Erwartet: {\"wallboxen_im_hausverbrauch\": true oder false}", 400)
-        async with self._require_database().acquire() as connection:
-            await tariff_service.set_wallbox_setting(connection, value)
-            await sensor_service.log_change(connection, request_user(request), "einstellung_geaendert",
-                                            {tariff_service.WALLBOX_KEY: value})
-        return json_response({"wallboxen_im_hausverbrauch": value})
 
     # ------------------------------------------------------------------
     # Protokoll (M3)
@@ -643,7 +629,6 @@ class AdminService:
         app.router.add_get("/api/tarife", self.handle_tariffs)
         app.router.add_post("/api/tarife", self.handle_create_tariff)
         app.router.add_delete(r"/api/tarife/{tariff_id:\d+}", self.handle_delete_tariff)
-        app.router.add_put("/api/herkunft/einstellung", self.handle_update_wallbox_setting)
         app.router.add_get("/api/log", self.handle_log)
         app.router.add_get("/api/migrations", self.handle_migrations)
         app.router.add_get(r"/api/migrations/{version:\d+}", self.handle_migration_sql)
