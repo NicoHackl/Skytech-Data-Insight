@@ -41,6 +41,8 @@ Als „Remote MCP Server" mit URL und Header eintragen. Clients ohne Header-Unte
 | `sql_abfrage` | lesen | SQL in schreibgeschützter Transaktion, 30 s Zeitlimit, bis 5 000 Zeilen |
 | `statistik` | lesen | Größe, Einstellungen, je Sensor Anzahl und Zeitraum |
 | `sensoren_auflisten`, `katalog_anzeigen` | lesen | Sensorliste; Kategorien, Größen, Anlagen, Paare |
+| `ladevorgaenge` | lesen | EVMS-Ladevorgänge eines Zeitraums (Berliner Tage `von`–`bis`, `JJJJ-MM-TT` oder `TT.MM.JJJJ`, höchstens 400 Tage) mit Fahrzeug, Platz, Energie, Herkunft und Kosten; optional `fahrzeug_id` |
+| `ladeherkunft` | lesen | Herkunft (PV/Speicher/Netz/ohne Quelle) und Kosten der Wallbox-Energie je Berliner Tag und Gerät aus `v_wallbox_herkunft_15min`; optional `geraet` |
 | `backups_auflisten` | lesen | Sicherungen unter `/data/backup` ([backup-restore.md](backup-restore.md)) |
 | `grafana_datenquellen`, `grafana_dashboards_auflisten`, `grafana_dashboard_lesen` | lesen | Grafana |
 | `sql_ausfuehren` | schreiben | beliebiges SQL in einer Transaktion |

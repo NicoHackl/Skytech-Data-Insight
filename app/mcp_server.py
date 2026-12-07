@@ -54,6 +54,9 @@ Datenmodell (Details: Werkzeug schema_anzeigen):
   Minute und werden nicht fortgeführt: fehlt ein Wert, fehlt die Minute. Zählerrollen (*_energie) tragen
   den Zuwachs in zuwachs. Prognosen: prognose_lauf/prognose_wert, Sichten v_prognose_aktuell,
   v_prognose_vortag, v_preis (€/kWh), v_prognose_vs_ist, v_prognose_guete_tag.
+- Laden (Wallbox/EVMS): v_wallbox_herkunft_15min (Herkunft und Kosten je 15 min und Gerät),
+  v_evms_vorgang / v_evms_vorgang_tag (Ladevorgänge mit Fahrzeug, Platz, Energie). Fertige Auswertung
+  über die Werkzeuge ladevorgaenge und ladeherkunft.
 
 Grafana:
 - Datenquelle uid "skytech-db" (Typ grafana-postgresql-datasource). In Panels
@@ -114,6 +117,18 @@ def build_server(tools: McpTools) -> MCPServer:
     async def katalog_anzeigen() -> str:
         """Zulässige Kategorien und Größen sowie vorhandene Anlagen und Soll/Ist-Paare."""
         return await run(tools.catalog())
+
+    @server.tool(name="ladevorgaenge", annotations=READ_ONLY)
+    async def ladevorgaenge(von: str, bis: str, fahrzeug_id: str | None = None, max_zeilen: int = 200) -> str:
+        """EVMS-Ladevorgänge im Zeitraum (Berliner Tage von–bis, JJJJ-MM-TT oder TT.MM.JJJJ) mit
+        Fahrzeug, Platz, Energie sowie Herkunft (PV/Speicher/Netz) und Kosten. Optional nur ein Fahrzeug."""
+        return await run(tools.charging_sessions(von, bis, fahrzeug_id, max_zeilen))
+
+    @server.tool(name="ladeherkunft", annotations=READ_ONLY)
+    async def ladeherkunft(von: str, bis: str, geraet: str | None = None) -> str:
+        """Herkunft (PV/Speicher/Netz/ohne Quelle) und Kosten der Wallbox-Energie je Berliner Tag und
+        HEMS-Gerät, auch ohne EVMS. Optional nur ein Gerät (HEMS-Präfix)."""
+        return await run(tools.charging_origin(von, bis, geraet))
 
     @server.tool(name="sql_ausfuehren", annotations=WRITES)
     async def sql_ausfuehren(sql: str, begruendung: str) -> str:

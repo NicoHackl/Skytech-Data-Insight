@@ -40,6 +40,23 @@ class ToolError(RuntimeError):
     """Verständliche Fehlermeldung für das LLM."""
 
 
+def _day_range(start: str, end: str) -> tuple[date, date]:
+    """Zeitraum aus zwei Tagen (JJJJ-MM-TT oder TT.MM.JJJJ), beide einschließlich."""
+    def parse(text: str) -> date:
+        for pattern in ("%Y-%m-%d", "%d.%m.%Y"):
+            try:
+                return datetime.strptime(str(text).strip(), pattern).date()
+            except ValueError:
+                continue
+        raise ToolError(f"Ungültiges Datum „{text}“ – erwartet JJJJ-MM-TT oder TT.MM.JJJJ.")
+    first, last = parse(start), parse(end)
+    if last < first:
+        raise ToolError("Das Ende liegt vor dem Beginn.")
+    if (last - first).days > 400:
+        raise ToolError("Zeitraum höchstens 400 Tage.")
+    return first, last
+
+
 def to_json_value(value: Any) -> Any:
     """Macht Datenbankwerte JSON-fähig. Zeitpunkte: ISO in UTC (Maschinenformat)."""
     if value is None or isinstance(value, (bool, int, float, str)):
@@ -160,6 +177,77 @@ class McpTools:
             "datenbank_bytes": size,
             "einstellungen": {row["schluessel"]: json.loads(row["wert"]) for row in settings},
             "sensoren": [{key: to_json_value(value) for key, value in dict(row).items()} for row in sensors],
+        }
+
+    async def _read(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+        async with self._pool.acquire() as connection:
+            async with connection.transaction(readonly=True):
+                await connection.execute(f"SET LOCAL statement_timeout = {QUERY_TIMEOUT_MS}")
+                records = await connection.fetch(sql, *args)
+        return [{key: to_json_value(value) for key, value in dict(record).items()} for record in records]
+
+    async def charging_sessions(self, start: str, end: str, vehicle_id: str | None = None,
+                                max_rows: int = 200) -> dict[str, Any]:
+        """EVMS-Ladevorgänge, die den Zeitraum (Berliner Tage, beide einschließlich) berühren,
+        mit Energie, Herkunft und Kosten summiert über ihre Tage."""
+        first, last = _day_range(start, end)
+        max_rows = max(1, min(int(max_rows), MAX_ROWS_LIMIT))
+        rows = await self._read("""
+            SELECT v.vorgang_id, v.ladepunkt, v.beginn, v.ende, v.laeuft, v.zulassung,
+                   v.fahrzeug_id, v.fahrzeug_name, v.kennzeichen, v.platz, v.merkmal_name,
+                   v.energie_kwh, v.minuten_mit_wert, v.festgeschrieben_am,
+                   coalesce(bool_and(t.bestimmbar), false) AS herkunft_bestimmbar,
+                   CASE WHEN bool_and(t.bestimmbar) THEN sum(t.pv_kwh) END AS pv_kwh,
+                   CASE WHEN bool_and(t.bestimmbar) THEN sum(t.speicher_kwh) END AS speicher_kwh,
+                   CASE WHEN bool_and(t.bestimmbar) THEN sum(t.netz_kwh) END AS netz_kwh,
+                   CASE WHEN bool_and(t.bestimmbar) THEN sum(t.kosten_dynamisch_eur) END AS kosten_dynamisch_eur,
+                   CASE WHEN bool_and(t.bestimmbar) THEN sum(t.kosten_festpreis_eur) END AS kosten_festpreis_eur
+            FROM skytech.v_evms_vorgang v
+            LEFT JOIN skytech.v_evms_vorgang_tag t USING (vorgang_id)
+            WHERE v.beginn < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Berlin')
+              AND coalesce(v.ende, now()) >= ($1::date::timestamp AT TIME ZONE 'Europe/Berlin')
+              AND ($3::text IS NULL OR v.fahrzeug_id = $3)
+            GROUP BY v.vorgang_id, v.ladepunkt, v.beginn, v.ende, v.laeuft, v.zulassung, v.fahrzeug_id,
+                     v.fahrzeug_name, v.kennzeichen, v.platz, v.merkmal_name, v.energie_kwh,
+                     v.minuten_mit_wert, v.festgeschrieben_am
+            ORDER BY v.beginn
+        """, first, last, vehicle_id)
+        for row in rows:
+            for key in ("beginn", "ende", "festgeschrieben_am"):
+                if row.get(key):
+                    row[key] = format_berlin(datetime.fromisoformat(row[key]))
+        return {
+            "vorgaenge": rows[:max_rows],
+            "anzahl": len(rows),
+            "abgeschnitten": len(rows) > max_rows,
+            "hinweis": "Zeiten Europe/Berlin. Herkunft und Kosten nur, wenn für alle Tage bestimmbar.",
+        }
+
+    async def charging_origin(self, start: str, end: str, device: str | None = None) -> dict[str, Any]:
+        """Herkunft und Kosten der Wallbox-Energie je Berliner Tag und Gerät."""
+        first, last = _day_range(start, end)
+        rows = await self._read("""
+            SELECT (abschnitt AT TIME ZONE 'Europe/Berlin')::date AS tag, geraet,
+                   sum(energie_kwh) AS energie_kwh,
+                   coalesce(bool_and(bestimmbar OR energie_kwh = 0), false) AS bestimmbar,
+                   sum(pv_kwh) AS pv_kwh, sum(speicher_kwh) AS speicher_kwh, sum(netz_kwh) AS netz_kwh,
+                   sum(ohne_quelle_kwh) AS ohne_quelle_kwh,
+                   sum(kosten_dynamisch_eur) AS kosten_dynamisch_eur,
+                   sum(kosten_festpreis_eur) AS kosten_festpreis_eur
+            FROM skytech.v_wallbox_herkunft_15min
+            WHERE abschnitt >= ($1::date::timestamp AT TIME ZONE 'Europe/Berlin')
+              AND abschnitt < (($2::date + 1)::timestamp AT TIME ZONE 'Europe/Berlin')
+              AND ($3::text IS NULL OR geraet = $3)
+            GROUP BY 1, 2
+            ORDER BY 1, 2
+        """, first, last, device)
+        for row in rows:
+            if row["tag"]:
+                row["tag"] = date.fromisoformat(row["tag"]).strftime("%d.%m.%Y")
+        return {
+            "tage": rows,
+            "hinweis": "Summen je Berliner Tag. Ist ein Abschnitt nicht bestimmbar, fehlen seine Anteile "
+                       "in pv/speicher/netz/kosten; bestimmbar=false zeigt das an.",
         }
 
     async def list_sensors(self) -> list[dict[str, Any]]:

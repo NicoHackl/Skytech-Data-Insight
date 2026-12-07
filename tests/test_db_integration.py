@@ -1122,3 +1122,34 @@ async def test_evms_laufender_vorgang_wird_nicht_festgeschrieben(clean, hems, ev
         assert row["laeuft"] is True and row["energie_kwh"] == pytest.approx(1.25)
     async with app_pool.acquire() as connection:
         assert await connection.fetchval("SELECT skytech_config.evms_tage_festschreiben()") == 0
+
+
+async def test_mcp_ladevorgaenge_und_ladeherkunft(clean, mcp_tools, hems, evms):
+    tools, made, _ = mcp_tools
+    tag = datetime.now(timezone.utc).date() - timedelta(days=2)
+    start = datetime(tag.year, tag.month, tag.day, 10, 0, tzinfo=timezone.utc)
+    await _energie_reihe(clean, hems, "garage", start, 30)
+    async with evms.acquire() as connection:
+        await connection.fetchval("SELECT skytech.evms_fahrzeug_schreiben('audi', 1, '{\"name\": \"Audi\"}')")
+        await connection.fetchval("SELECT skytech.evms_vorgang_schreiben('v9', 1, $1::jsonb)", json.dumps(
+            {"ladepunkt": "garage", "beginn": start.isoformat(),
+             "ende": (start + timedelta(minutes=30)).isoformat(), "zulassung": "fahrzeug", "fahrzeug_id": "audi"}))
+
+    result = await tools.charging_sessions(tag.isoformat(), tag.strftime("%d.%m.%Y"))
+    assert result["anzahl"] == 1 and made == []
+    vorgang = result["vorgaenge"][0]
+    assert vorgang["fahrzeug_name"] == "Audi" and vorgang["energie_kwh"] == pytest.approx(3.0)
+    assert vorgang["beginn"].startswith(tag.strftime("%d.%m.%Y"))
+    assert (await tools.charging_sessions(tag.isoformat(), tag.isoformat(), "bmw"))["anzahl"] == 0
+    assert (await tools.charging_sessions((tag + timedelta(days=1)).isoformat(),
+                                          (tag + timedelta(days=1)).isoformat()))["anzahl"] == 0
+
+    origin = await tools.charging_origin(tag.isoformat(), tag.isoformat(), "garage")
+    assert [(r["tag"], r["geraet"]) for r in origin["tage"]] == [(tag.strftime("%d.%m.%Y"), "garage")]
+    assert origin["tage"][0]["energie_kwh"] == pytest.approx(3.0)
+
+    from mcp_tools import ToolError
+    with pytest.raises(ToolError, match="Ende liegt vor"):
+        await tools.charging_origin(tag.isoformat(), (tag - timedelta(days=1)).isoformat())
+    with pytest.raises(ToolError, match="Ungültiges Datum"):
+        await tools.charging_sessions("gestern", tag.isoformat())

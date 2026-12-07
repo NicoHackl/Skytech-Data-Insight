@@ -77,7 +77,7 @@ async def test_initialize_and_list_tools(server_url):
     status, body = await rpc(url, "tools/list", request_id=2)
     names = {tool["name"] for tool in body["result"]["tools"]}
     assert {"sql_abfrage", "sql_ausfuehren", "migration_anlegen", "grafana_dashboard_speichern",
-            "sensoren_anlegen", "backup_erstellen"} <= names
+            "sensoren_anlegen", "backup_erstellen", "ladevorgaenge", "ladeherkunft"} <= names
     readonly = {tool["name"]: tool.get("annotations", {}).get("readOnlyHint") for tool in body["result"]["tools"]}
     assert readonly["sql_abfrage"] is True and readonly["sql_ausfuehren"] is False
 
