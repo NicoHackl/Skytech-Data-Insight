@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.7 — 06.12.2026. Status: Entwurf auf beiden Seiten; Herkunft und Kosten in Data Insight implementiert.**
+**Version: 0.8 — 07.12.2026. Status: Entwurf auf beiden Seiten; Herkunft und Kosten in Data Insight implementiert.**
 
 Keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits implementiert.
 Implementiert ist nur die Herkunfts- und Kostensicht samt Tarifliste (Data Insight,
@@ -19,15 +19,21 @@ Add-on-Netz, eigene Zugangsdaten, versionierte Vertragsansicht, Schreiben über
 geprüfte Datenbankfunktionen und Lesen über freigegebene Sichten. Kein Admin-Zugang,
 keine direkten Tabellenänderungen, keine durch EVMS ausgeführten Schemaänderungen.
 Migrationen und Rechte werden im Data-Insight-Repository implementiert und getestet.
-Konkrete SQL-Signaturen folgen erst nach Festlegung des Datenmodells.
+Tabellen, Funktionen und Sichten stehen im Abschnitt „Datenmodell und Funktionen“.
 
 ## Fachliche Daten
 
 - Fahrzeuge mit stabiler ID, Anzeigename und zeitlich nachvollziehbaren Änderungen.
 - Physische Ladepunkte, Ladeziele und Fahrzeug-/RFID-Zuordnungen mit Gültigkeit.
 - Ladevorgänge mit Anschluss und, soweit zugeordnet, realem Fahrzeug, Anfang/Ende, Status und Datenqualität.
-- Zeitlich begrenzte Energieabschnitte mit Messquelle und Kennzeichnung gemessen/geschätzt.
-- Nachvollziehbare Korrekturen und Versionierung abgeschlossener Vorgänge.
+- Die Energie eines Vorgangs sendet EVMS nicht. Data Insight bildet sie aus der HEMS-Reihe
+  `hems.energie_<ladepunkt>` (Vertrag HEMS–Data Insight 0.5) über den Vorgangszeitraum,
+  Auflösung 1 Minute. Das HEMS erhält den Zählerstand automatisch über die Schnittstelle
+  seines Ladepunkts (`<prefix>_energie_wh`, im Weg über EVMS von EVMS durchgereicht).
+- Nachvollziehbare Korrekturen und Versionierung abgeschlossener Vorgänge. Korrigiert wird
+  nur im EVMS durch den Betreiber; jede Korrektur ist eine neue Revision mit Zeitpunkt,
+  Benutzer und optionalem Grund. Data Insight speichert und zeigt Revisionen, ändert aber
+  nichts (keine Korrektur über Oberfläche, Grafana oder MCP).
 
 Ein virtueller Fahrzeugplatz und ein reales Fahrzeug haben eigene stabile IDs.
 Ihre Zuordnung ist je Zeitraum 1:1. So bleiben VW und Audi nach einem Wechsel
@@ -44,16 +50,16 @@ Kennung vor, ist zusätzlich deren Summe auswertbar. Der Betreiber kann frühere
 eindeutig erkannte Vorgänge vollständig oder ab einem gewählten Datum zuordnen.
 Dabei bleiben damalige Gastzulassung und spätere Zuordnung nachvollziehbar.
 Auswertungen nach Auto, Fahrzeugplatz, Ladepunkt oder Auto und Ladepunkt
-verwenden dieselben gemessenen Abschnitte. Eine Korrektur der Zuordnung
+verwenden dieselben Minutenwerte der HEMS-Reihe. Eine Korrektur der Zuordnung
 verändert weder die Energiemenge noch die Zahl der Ladevorgänge.
 Wiederholung gleicher Übertragungen ist idempotent; bestätigte Revisionen schützen
-vor verspäteten älteren Updates. Vorgang und zugehörige Abschnitte müssen konsistent sein.
+vor verspäteten älteren Updates.
 
 ## Zeit und Energie
 
 Maschinenzeitpunkte als eindeutig zonierte Zeitpunkte speichern. Monats-/Jahresauswertung
 nach `Europe/Berlin`, einschließlich Zeitumstellung. Grenzüberschreitende Sitzungen
-anhand zeitlicher Energieabschnitte aufteilen; keine gesamte Sitzung dem Startmonat zuweisen.
+anhand der Minutenwerte aufteilen; keine gesamte Sitzung dem Startmonat zuweisen.
 Wallboxzähler sind Ladeenergie am Messpunkt, nicht Batterieenergie.
 
 ## Herkunft und Kosten (V1, Data Insight implementiert)
@@ -109,16 +115,47 @@ Keine fehlende Fahrzeugzuordnung, Energie oder Quellenaufteilung erfinden.
 Die EVMS-Konfiguration (Fahrzeuge, Erkennungsmerkmale, Ladepunktverknüpfung)
 liegt führend lokal im EVMS-Add-on und ist im HA-Backup enthalten. EVMS läuft
 ohne Data Insight. Data Insight erhält eine versionierte Kopie für die Historie.
-EVMS puffert Abschnitte und Vorgänge dauerhaft lokal bis 30 Tage, überträgt
-bestätigt und wiederholt nach Ausfall. Vor Erreichen der Grenze warnt EVMS. Bei
-Überlauf verdichtet es die ältesten Abschnitte zu Tagessummen statt sie zu
-löschen und kennzeichnet sie entsprechend.
+EVMS puffert Fahrzeug-, Zuordnungs- und Vorgangsrevisionen dauerhaft lokal bis 30 Tage,
+überträgt bestätigt und wiederholt nach Ausfall. Vor Erreichen der Grenze warnt EVMS. Weil
+EVMS keine Energie hält, behält es bei Überlauf je Objekt nur die jüngste Revision statt
+der Zwischenstände (F-09 sinngemäß); Energie geht dabei nicht verloren.
+Vorgänge, Zuordnungen und Fahrzeuge bewahrt Data Insight unbegrenzt auf. Nach Abschluss
+eines Vorgangs hält es dessen Energie und Herkunft je Berliner Tag fest, damit Jahres-
+auswertungen auch nach dem Löschen alter Minutenwerte stimmen.
 Ein Data-Insight-Ausfall darf nicht in veraltete positive Ladefreigaben münden.
 Backups müssen Fahrzeug-/Zuordnungsdaten und Sitzungen gemeinsam wiederherstellen.
 Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvollziehbar bleiben.
 
-## Noch zu entscheiden und zu testen
+## Datenmodell und Funktionen (Entwurf 0.8)
 
-Zeitauflösung der Messabschnitte, Felder der Fahrzeugkonfiguration, Korrekturrechte, Aufbewahrung und konkrete Funktionssignaturen.
+Festgelegt am 07.12.2026. IDs vergibt EVMS (Text, stabil); Data Insight übernimmt sie.
+Erkennungsmerkmale überträgt EVMS nur als eigene Merkmal-ID mit Art (`rfid`,
+`fahrzeugkennung`) und Anzeigename, nie die rohe RFID-UID.
+
+| Tabelle (Schema `skytech`) | Inhalt |
+|---|---|
+| `evms_fahrzeug` | `fahrzeug_id`, `name`, `kennzeichen`, `kapazitaet_kwh`, `hersteller_modell`, `icon`, `farbe`, `archiviert`, `revision`, `geaendert_am`; alle Felder außer `name` optional |
+| `evms_merkmal` | `merkmal_id`, `art`, `name`, `fahrzeug_id` (null = Gastkennung), `gueltig_ab`, `revision` |
+| `evms_platz_zuordnung` | `platz` (z. B. `fahrzeug1`), `fahrzeug_id` (null = frei), `gueltig_ab`; gilt bis zum nächsten Eintrag desselben Platzes |
+| `evms_vorgang` | `vorgang_id`, `ladepunkt` (HEMS-Gerätename), `beginn`, `ende` (null = läuft), `zulassung` (`fahrzeug`, `gast`), `fahrzeug_id`, `merkmal_id`, `erkannt_ab`, `revision`, `korrektur_grund`, `korrigiert_von` |
+| `evms_vorgang_revision` | jede angenommene Revision eines Vorgangs unverändert (Nachvollziehbarkeit) |
+| `evms_vorgang_tag` | festgeschriebene Energie, PV-, Speicher-, Netzanteil und Kosten je Vorgang und Berliner Tag |
+
+| Funktion (Rolle `skytech_evms`) | Wirkung |
+|---|---|
+| `evms_fahrzeug_schreiben(fahrzeug_id text, revision integer, daten jsonb) → text` | Anlegen oder Ändern; Ergebnis `neu`, `geaendert`, `unveraendert` oder `veraltet` (kleinere Revision wird ignoriert) |
+| `evms_merkmal_schreiben(merkmal_id text, revision integer, daten jsonb) → text` | wie oben |
+| `evms_platz_zuordnen(platz text, fahrzeug_id text, gueltig_ab timestamptz) → void` | idempotent; gleicher Eintrag ändert nichts |
+| `evms_vorgang_schreiben(vorgang_id text, revision integer, daten jsonb) → text` | wie oben; legt jede neue Revision zusätzlich in `evms_vorgang_revision` ab |
+
+Eingabefehler melden SQLSTATE `22023` mit deutscher Meldung. Sichten: `v_evms_vertrag`
+(Version), `v_evms_vorgang` (Vorgang mit Energie aus `hems.energie_<ladepunkt>`, laufend oder
+abgeschlossen), `v_evms_vorgang_tag` (festgeschrieben, sonst laufend berechnet). Das
+Festschreiben übernimmt Data Insight, sobald ein Vorgang seit 10 Minuten abgeschlossen ist
+und alle Minutenwerte seines Zeitraums vorliegen; eine spätere Korrektur der Zuordnung
+ändert nur die Zuordnung, nicht die festgeschriebene Energie.
+
+## Tests
+
 Tests: DB-Rechte, Versionsabweichung, Wiederholung, veraltete Revision, Teilfehler,
 Ausfall/Wiederanlauf, Zeitumstellung, Monats-/Jahresgrenze und Wiederherstellung.

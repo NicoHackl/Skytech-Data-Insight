@@ -8,6 +8,7 @@ um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
 ## EVMS-Vorbereitung — 07.12.2026
 
+- Vertrag EVMS-Data-Insight 0.8: Datenmodell und Funktionen für die EVMS-Anbindung festgelegt (Entwurf, noch nicht implementiert).
 - Vertrag EVMS-Data-Insight 0.7: Annahmen der Herkunftssicht vom User bestätigt (Speicherladung aus dem Netz vor nachrangigen Wallboxen, Speicheranteil zur Einspeisevergütung, Plausibilitätsgrenze 1000 Wh je Minute).
 
 ## EVMS-Vorbereitung — 06.12.2026
