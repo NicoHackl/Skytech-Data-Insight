@@ -76,7 +76,8 @@ def test_dashboard_queries_run_against_migrated_schema(path):
     async def run():
         admin = await asyncpg.connect(DSN)
         try:
-            for role in ("skytech_app", "skytech_collector", "skytech_admin", "skytech_reader", "skytech_hems"):
+            for role in ("skytech_app", "skytech_collector", "skytech_admin", "skytech_reader", "skytech_hems",
+                         "skytech_evms"):
                 if not await admin.fetchval("SELECT 1 FROM pg_roles WHERE rolname = $1", role):
                     await admin.execute(f"CREATE ROLE {role} LOGIN")
             await admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")

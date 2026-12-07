@@ -32,6 +32,13 @@ configuration:
       das interne Add-on-Netz Prognosen und eigene Messreihen schreibt und seine Sensoren
       verwaltet (Vertrag contract_hems_data_insight). Am besten auf der Seite „Zugänge“
       erzeugen und im HEMS als insight_password eintragen. Leer = Anmeldung gesperrt.
+  evms_password:
+    name: Datenbank-Passwort für Skytech EVMS
+    description: >-
+      Passwort des Datenbankbenutzers „skytech_evms“, mit dem das Add-on Skytech EVMS über
+      das interne Add-on-Netz Fahrzeuge, Zuordnungen und Ladevorgänge schreibt (Vertrag
+      contract_evms_data_insight). Am besten auf der Seite „Zugänge“ erzeugen und im EVMS
+      eintragen. Leer = Anmeldung gesperrt.
 network:
   3000/tcp: Grafana im LAN
   5432/tcp: PostgreSQL im LAN (VSCode)

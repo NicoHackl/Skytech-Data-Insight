@@ -1,10 +1,10 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.8 — 07.12.2026. Status: Entwurf auf beiden Seiten; Herkunft und Kosten in Data Insight implementiert.**
+**Version: 0.8 — 07.12.2026. Status: Data Insight implementiert (Migrationen 0007, 0008); EVMS Entwurf.**
 
-Keine DB-Rolle und keine Schreibfunktion dieses Vertrags sind bereits implementiert.
-Implementiert ist nur die Herkunfts- und Kostensicht samt Tarifliste (Data Insight,
-Migration 0007), weil sie ausschließlich HEMS-Daten nutzt. Beide Kopien liegen wortgleich am selben relativen Pfad.
+Data Insight hat Rolle, Funktionen, Sichten und Festschreiben implementiert und gegen
+TimescaleDB getestet (Migration 0008, D-029), dazu die Herkunfts- und Kostensicht samt
+Tarifliste (Migration 0007). Das EVMS-Add-on schreibt noch nicht. Beide Kopien liegen wortgleich am selben relativen Pfad.
 
 ## Zuständigkeiten
 
@@ -126,7 +126,7 @@ Ein Data-Insight-Ausfall darf nicht in veraltete positive Ladefreigaben münden.
 Backups müssen Fahrzeug-/Zuordnungsdaten und Sitzungen gemeinsam wiederherstellen.
 Aufbewahrung so festlegen, dass Jahresauswertungen nach Rohwertlöschung nachvollziehbar bleiben.
 
-## Datenmodell und Funktionen (Entwurf 0.8)
+## Datenmodell und Funktionen (0.8, Data Insight implementiert)
 
 Festgelegt am 07.12.2026. IDs vergibt EVMS (Text, stabil); Data Insight übernimmt sie.
 Erkennungsmerkmale überträgt EVMS nur als eigene Merkmal-ID mit Art (`rfid`,

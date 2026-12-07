@@ -169,9 +169,9 @@ Logik in `app/tariff_service.py`; die Auswertung selbst ist die Sicht
 
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine Rolle und keine
-Schreibfunktion für EVMS implementiert. Implementiert ist die Herkunfts- und Kostensicht
-`skytech.v_wallbox_herkunft_15min` samt Tarifliste (Migration 0007); sie nutzt nur
-HEMS-Daten. Entscheidungen, offene Fragen und Abnahmefälle stehen im
+zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Data-Insight-Seite
+implementiert (D-029): Rolle `skytech_evms`, Funktionen und Sichten (Migration 0008),
+Herkunfts- und Kostensicht samt Tarifliste (Migration 0007). Das EVMS-Add-on selbst
+schreibt noch nicht. Entscheidungen, offene Fragen und Abnahmefälle stehen im
 [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

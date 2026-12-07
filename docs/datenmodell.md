@@ -192,13 +192,34 @@ Quelle deckt, steht in `ohne_quelle_kwh`. Fehlt ein Pflichtzähler (`pv_ist_ener
 Anteile und Kosten bleiben leer. Kosten: Netzanteil × Endpreis (`v_preis`) bzw. ×
 Arbeitspreis, PV- und Speicheranteil × Einspeisevergütung; ohne Preis oder Tarif leer.
 
+## Anbindung von Skytech EVMS (Migration 0008, D-029)
+
+Vertrag [EVMS–Data Insight 0.8](../contract/contract_evms_data_insight/contract_evms_data_insight.md#datenmodell-und-funktionen-08-data-insight-implementiert).
+EVMS schreibt über die Rolle `skytech_evms` ausschließlich mit `evms_fahrzeug_schreiben`,
+`evms_merkmal_schreiben`, `evms_platz_zuordnen` und `evms_vorgang_schreiben`. Ergebnis
+`neu`, `geaendert`, `unveraendert` oder `veraltet`; Eingabefehler SQLSTATE `22023`.
+
+| Objekt | Inhalt |
+|---|---|
+| `evms_fahrzeug` | Fahrzeug mit Name, Kennzeichen, Kapazität, Hersteller/Modell, Icon, Farbe, archiviert, Revision |
+| `evms_merkmal` | Erkennungsmerkmal (`rfid`, `fahrzeugkennung`) als EVMS-ID mit Name, Fahrzeug oder Gastkennung |
+| `evms_platz_zuordnung` | Fahrzeugplatz → Fahrzeug ab Zeitpunkt |
+| `evms_vorgang`, `evms_vorgang_revision` | Ladevorgang mit Ladepunkt (HEMS-Gerätename), Beginn, Ende, Zulassung, Fahrzeug, Merkmal, Korrekturgrund; jede Revision unverändert |
+| `evms_vorgang_tag` | festgeschriebene Energie, Herkunft und Kosten je Vorgang und Berliner Tag |
+| `v_evms_vorgang` | Vorgang mit Fahrzeugname, Platz zum Beginn und Energie aus `hems.energie_<ladepunkt>` |
+| `v_evms_vorgang_tag` | festgeschrieben oder laufend berechnet; Spalten für Auswertung nach Fahrzeug, Platz, Ladepunkt und Gast |
+| `v_evms_vertrag` | Vertragsversion `0.8` |
+
+`skytech_config.evms_tage_festschreiben()` ruft der Collector alle 5 Minuten auf. Ein
+festgeschriebener Vorgang behält Ladepunkt, Beginn und Ende; Zuordnungen bleiben änderbar.
+
 ## Geplante EVMS-Anbindung
 
 Der [Vertragsentwurf](../contract/contract_evms_data_insight/contract_evms_data_insight.md)
 definiert die geplante Langzeitablage von Fahrzeugen, Zuordnungen, Ladevorgängen und
-zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Noch keine Rolle und keine
-Schreibfunktion für EVMS implementiert. Implementiert ist die Herkunfts- und Kostensicht
-`skytech.v_wallbox_herkunft_15min` samt Tarifliste (Migration 0007); sie nutzt nur
-HEMS-Daten. Entscheidungen, offene Fragen und Abnahmefälle stehen im
+zeitlichen Energieabschnitten. EVMS übernimmt die Fachlogik. Data-Insight-Seite
+implementiert (D-029): Rolle `skytech_evms`, Funktionen und Sichten (Migration 0008),
+Herkunfts- und Kostensicht samt Tarifliste (Migration 0007). Das EVMS-Add-on selbst
+schreibt noch nicht. Entscheidungen, offene Fragen und Abnahmefälle stehen im
 [EVMS-Arbeitsplan](roadmap.md#geplante-evms-anbindung).
 Data Insight wird keine Voraussetzung für die laufende HEMS-Leistungsregelung.

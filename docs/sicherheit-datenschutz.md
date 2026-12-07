@@ -12,6 +12,7 @@
 | MCP-Server (8765) | nur mit `mcp_token` (Bearer, Vergleich in konstanter Zeit); ohne Token aus. **Vollzugriff** auf Daten und Dashboards, deshalb Sicherung vor jeder Änderung und Protokoll, [mcp.md](mcp.md) |
 | Grafana-Datenquelle | interne Rolle `skytech_grafana` (nur lesen, nur 127.0.0.1), Passwort erzeugt in `/data/secrets` |
 | SkytechHEMS | Rolle `skytech_hems`, nur aus dem Add-on-Netz `172.30.33.0/24` (nicht über den LAN-Port), nur mit Passwort `hems_password`. Schreibt ausschließlich über geprüfte Funktionen; die von ihm verwalteten Sensoren sind für alle anderen gesperrt (D-027, [Vertrag](../contract/contract_hems_data_insight/contract_hems_data_insight.md)) |
+| Skytech EVMS | Rolle `skytech_evms`, gleiche Netzgrenze, Passwort `evms_password`. Schreibt nur über vier geprüfte Funktionen. Fahrzeugnamen und Kennzeichen sind personenbezogen und liegen im Backup; RFID-UIDs werden nie gespeichert, nur EVMS-eigene Merkmal-IDs (D-029, [Vertrag](../contract/contract_evms_data_insight/contract_evms_data_insight.md)) |
 | Home Assistant | WebSocket-API über den Supervisor mit dessen Token; das Add-on liest nur (Zustände, Verlauf) und schreibt nichts nach HA |
 | Supervisor | Rolle `manager` (D-025), genutzt ausschließlich für `/addons/self/info`, `/addons/self/options` (prüfen, speichern) und `/network/info` – für die Seite „Zugänge“ |
 

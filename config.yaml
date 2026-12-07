@@ -62,6 +62,7 @@ options:
   db_readonly_password: ""
   mcp_token: ""
   hems_password: ""
+  evms_password: ""
 schema:
   log_level: list(debug|info|warning|error)
   grafana_admin_password: password?
@@ -69,3 +70,4 @@ schema:
   db_readonly_password: password?
   mcp_token: password?
   hems_password: password?
+  evms_password: password?

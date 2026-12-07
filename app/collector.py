@@ -61,6 +61,8 @@ BACKFILL_IDLE_S = 60.0
 GAP_MIN = timedelta(seconds=5)
 # Abgleich der HEMS-Reihen ohne Meldung.
 HEMS_RECHECK = timedelta(minutes=15)
+# Festschreiben abgeschlossener EVMS-Ladevorgänge (Vertrag contract_evms_data_insight 0.8).
+EVMS_FIX_INTERVAL = timedelta(minutes=5)
 
 _HEMS_WITHOUT_MINUTES_SQL = """
 SELECT m.sensor_id, min(m.zeit) AS ab
@@ -134,6 +136,7 @@ class Collector:
         self.backfill_status: str | None = None
         self._backfill_wakeup = asyncio.Event()
         self._last_hems_recheck: datetime | None = None
+        self._last_evms_fix: datetime | None = None
         self.dropped = 0
 
     # ------------------------------------------------------------------
@@ -368,10 +371,21 @@ class Collector:
                 now = datetime.now(timezone.utc)
                 if self._last_hems_recheck is None or now - self._last_hems_recheck >= HEMS_RECHECK:
                     await self.recheck_hems_series(now)
+                if self._last_evms_fix is None or now - self._last_evms_fix >= EVMS_FIX_INTERVAL:
+                    await self.fix_evms_sessions(now)
                 self.minute_error = None
             except Exception as exc:  # noqa: BLE001 – eine Ausnahme beendete sonst die Schleife still (0.4.1)
                 self.minute_error = f"Minutenwerte fehlgeschlagen: {exc or type(exc).__name__}"
                 log.exception("Berechnung der Minutenwerte fehlgeschlagen.")
+
+    async def fix_evms_sessions(self, now: datetime) -> int:
+        """Schreibt Energie, Herkunft und Kosten abgeschlossener EVMS-Vorgänge je Tag fest."""
+        async with self._app_pool.acquire() as connection:
+            count = await connection.fetchval("SELECT skytech_config.evms_tage_festschreiben()")
+        self._last_evms_fix = now
+        if count:
+            log.info("%d EVMS-Ladevorgang/-vorgänge festgeschrieben.", count)
+        return count
 
     async def compute_minutes(self, now: datetime) -> None:
         """Berechnet alle abgeschlossenen Minuten seit dem letzten Lauf."""

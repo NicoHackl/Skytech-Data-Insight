@@ -25,7 +25,7 @@ from ha_client import HAClient
 
 DSN = os.environ.get("SKYTECH_TEST_DSN")
 TEST_DB = "skytech_test"
-ROLES = ("skytech_app", "skytech_collector", "skytech_admin", "skytech_reader", "skytech_hems")
+ROLES = ("skytech_app", "skytech_collector", "skytech_admin", "skytech_reader", "skytech_hems", "skytech_evms")
 T0 = datetime(2026, 9, 27, 10, 0, tzinfo=timezone.utc)
 
 pytestmark = [
@@ -65,7 +65,7 @@ async def pools():
     collector_pool = await _pool("skytech_collector")
     async with app_pool.acquire() as connection:
         applied = await migration_runner.migrate(connection, migration_runner.discover(site_dir=Path("/nonexistent")))
-        assert [m.version for m in applied] == [1, 2, 3, 4, 5, 6, 7]
+        assert [m.version for m in applied] == [1, 2, 3, 4, 5, 6, 7, 8]
         assert await connection.fetchval("SELECT bezeichnung FROM skytech.groesse WHERE schluessel = 'preis'") == "Preis"
     yield app_pool, collector_pool
     await collector_pool.close()
@@ -1003,3 +1003,119 @@ async def test_recording_starts_despite_failed_migration(clean, tmp_path, monkey
         assert state.is_ok is False and "läuft mit dem bisherigen Schema" in state.detail
     finally:
         await service.collector.stop()
+
+
+# ---------------------------------------------------------------------------
+# Skytech EVMS (Vertrag contract_evms_data_insight 0.8)
+# ---------------------------------------------------------------------------
+
+@pytest_asyncio.fixture(loop_scope="module")
+async def evms(clean):
+    async with clean[0].acquire() as connection:
+        await connection.execute("TRUNCATE skytech.evms_vorgang_tag, skytech.evms_vorgang_revision, "
+                                 "skytech.evms_vorgang, skytech.evms_platz_zuordnung, skytech.evms_merkmal, "
+                                 "skytech.evms_fahrzeug")
+    pool = await _pool("skytech_evms")
+    yield pool
+    await pool.close()
+
+
+async def _energie_reihe(clean, hems, ladepunkt, start, minuten, wh=100.0):
+    """HEMS-Reihe energie:<ladepunkt> mit `wh` je Minute ab `start`, Minutenwerte gerechnet."""
+    app_pool, collector_pool = clean
+    async with hems.acquire() as connection:
+        series = await _sichern(connection, f"hems.energie_{ladepunkt}", quelle="hems", groesse="energie", einheit="Wh")
+        await connection.execute("SELECT skytech.hems_zuordnen($1, $2)", f"energie:{ladepunkt}", series)
+        await connection.execute("SELECT skytech.hems_messwerte_schreiben($1, $2, $3)", series,
+                                 [start + timedelta(minutes=i) for i in range(minuten)], [wh] * minuten)
+    async with collector_pool.acquire() as connection:
+        await minute_values.compute(connection, start, start + timedelta(minutes=minuten), [series])
+
+
+async def test_evms_rechte_und_revisionen(clean, evms):
+    async with evms.acquire() as connection:
+        assert await connection.fetchval("SELECT version FROM skytech.v_evms_vertrag") == "0.8"
+        for statement in ("INSERT INTO skytech.evms_fahrzeug (fahrzeug_id, name, revision) VALUES ('x', 'x', 1)",
+                          "SELECT * FROM skytech_config.tarif",
+                          "SELECT skytech_config.evms_tage_festschreiben()"):
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await connection.execute(statement)
+        fahrzeug = "SELECT skytech.evms_fahrzeug_schreiben($1, $2, $3::jsonb)"
+        assert await connection.fetchval(fahrzeug, "vw", 1, '{"name": "VW ID7", "kapazitaet_kwh": 77}') == "neu"
+        assert await connection.fetchval(fahrzeug, "vw", 1, '{"name": "egal"}') == "unveraendert"
+        assert await connection.fetchval(fahrzeug, "vw", 2, '{"name": "VW ID7 Nico", "kennzeichen": "PA-N 1"}') \
+            == "geaendert"
+        assert await connection.fetchval(fahrzeug, "vw", 1, '{"name": "alt"}') == "veraltet"
+        row = await connection.fetchrow("SELECT name, kennzeichen, kapazitaet_kwh FROM skytech.evms_fahrzeug")
+        assert tuple(row) == ("VW ID7 Nico", "PA-N 1", None)
+        for daten in ('{}', '{"name": ""}', '{"name": "x", "kapazitaet_kwh": -1}', '[]'):
+            with pytest.raises(asyncpg.PostgresError) as caught:
+                await connection.fetchval(fahrzeug, "neu", 1, daten)
+            assert caught.value.sqlstate == "22023"
+        with pytest.raises(asyncpg.PostgresError, match="unbekannt"):
+            await connection.execute("SELECT skytech.evms_platz_zuordnen('fahrzeug1', 'gibtsnicht', now())")
+        await connection.execute("SELECT skytech.evms_platz_zuordnen('fahrzeug1', 'vw', '2026-01-01T00:00:00Z')")
+        await connection.execute("SELECT skytech.evms_platz_zuordnen('fahrzeug1', 'vw', '2026-01-01T00:00:00Z')")
+        assert await connection.fetchval("SELECT count(*) FROM skytech.evms_platz_zuordnung") == 1
+        with pytest.raises(asyncpg.PostgresError, match="Zeitzone"):
+            await connection.fetchval("SELECT skytech.evms_vorgang_schreiben('v', 1, $1::jsonb)",
+                                      '{"ladepunkt": "garage", "beginn": "2026-12-07T10:00:00", "zulassung": "gast"}')
+
+
+async def test_evms_vorgang_energie_platz_und_festschreiben(clean, hems, evms):
+    app_pool, _ = clean
+    # Über Berliner Mitternacht: 23:50 bis 00:10 Ortszeit, 20 Minuten zu 100 Wh.
+    tag = datetime.now(timezone.utc).date() - timedelta(days=3)
+    start = datetime(tag.year, tag.month, tag.day, 22, 50, tzinfo=timezone.utc)  # 23:50 Berlin (Winterzeit)
+    await _energie_reihe(clean, hems, "garage", start, 20)
+    vorgang = {"ladepunkt": "garage", "beginn": start.isoformat(), "ende": (start + timedelta(minutes=20)).isoformat(),
+               "zulassung": "gast"}
+    async with evms.acquire() as connection:
+        schreiben = "SELECT skytech.evms_vorgang_schreiben($1, $2, $3::jsonb)"
+        assert await connection.fetchval(schreiben, "v1", 1, json.dumps(vorgang)) == "neu"
+        row = await connection.fetchrow("SELECT energie_kwh, minuten_mit_wert, laeuft, platz "
+                                        "FROM skytech.v_evms_vorgang WHERE vorgang_id = 'v1'")
+        assert row["energie_kwh"] == pytest.approx(2.0) and row["minuten_mit_wert"] == 20
+        assert row["laeuft"] is False and row["platz"] is None
+        tage = await connection.fetch("SELECT tag, energie_kwh, festgeschrieben FROM skytech.v_evms_vorgang_tag "
+                                      "WHERE vorgang_id = 'v1' ORDER BY tag")
+        assert [(r["tag"], round(r["energie_kwh"], 6), r["festgeschrieben"]) for r in tage] == [
+            (tag, 1.0, False), (tag + timedelta(days=1), 1.0, False)]
+
+    async with app_pool.acquire() as connection:
+        assert await connection.fetchval("SELECT skytech_config.evms_tage_festschreiben()") == 1
+        assert await connection.fetchval("SELECT skytech_config.evms_tage_festschreiben()") == 0
+        fixed = await connection.fetch("SELECT tag, energie_kwh, minuten, minuten_mit_wert "
+                                       "FROM skytech.evms_vorgang_tag ORDER BY tag")
+        assert [tuple(r) for r in fixed] == [(tag, pytest.approx(1.0), 10, 10),
+                                             (tag + timedelta(days=1), pytest.approx(1.0), 10, 10)]
+
+    async with evms.acquire() as connection:
+        # Später erkannt: Zuordnung zum Fahrzeug ist erlaubt, Energie bleibt.
+        await connection.fetchval("SELECT skytech.evms_fahrzeug_schreiben('audi', 1, '{\"name\": \"Audi\"}')")
+        await connection.execute("SELECT skytech.evms_platz_zuordnen('fahrzeug2', 'audi', $1)", start - timedelta(days=1))
+        korrektur = {**vorgang, "zulassung": "fahrzeug", "fahrzeug_id": "audi",
+                     "korrektur_grund": "Gast war der Audi", "korrigiert_von": "Nico"}
+        assert await connection.fetchval(schreiben, "v1", 2, json.dumps(korrektur)) == "geaendert"
+        row = await connection.fetchrow("SELECT fahrzeug_name, platz, energie_kwh FROM skytech.v_evms_vorgang")
+        assert tuple(row) == ("Audi", "fahrzeug2", pytest.approx(2.0))
+        assert await connection.fetchval("SELECT count(*) FROM skytech.evms_vorgang_revision") == 2
+        summe = await connection.fetchval("SELECT sum(energie_kwh) FROM skytech.v_evms_vorgang_tag "
+                                          "WHERE fahrzeug_id = 'audi'")
+        assert summe == pytest.approx(2.0)
+        # Zeitraum eines festgeschriebenen Vorgangs ist nicht mehr änderbar.
+        with pytest.raises(asyncpg.PostgresError, match="festgeschrieben"):
+            await connection.fetchval(schreiben, "v1", 3, json.dumps({**korrektur, "ende": start.isoformat()}))
+
+
+async def test_evms_laufender_vorgang_wird_nicht_festgeschrieben(clean, hems, evms):
+    app_pool, _ = clean
+    start = minute_values.floor_minute(datetime.now(timezone.utc)) - timedelta(minutes=30)
+    await _energie_reihe(clean, hems, "carport", start, 25, wh=50.0)
+    async with evms.acquire() as connection:
+        await connection.fetchval("SELECT skytech.evms_vorgang_schreiben('v2', 1, $1::jsonb)", json.dumps(
+            {"ladepunkt": "carport", "beginn": start.isoformat(), "zulassung": "gast"}))
+        row = await connection.fetchrow("SELECT laeuft, energie_kwh FROM skytech.v_evms_vorgang")
+        assert row["laeuft"] is True and row["energie_kwh"] == pytest.approx(1.25)
+    async with app_pool.acquire() as connection:
+        assert await connection.fetchval("SELECT skytech_config.evms_tage_festschreiben()") == 0

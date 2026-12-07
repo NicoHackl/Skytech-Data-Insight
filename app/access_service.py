@@ -54,6 +54,9 @@ ACCESSES = (
     # Vertrag contract_hems_data_insight: Anmeldung nur aus dem Add-on-Netz (pg_hba.conf).
     Access("hems", "Skytech HEMS – Datenbank (intern)", "hems_password", "", "skytech_hems", "skytech_hems",
            internal=True),
+    # Vertrag contract_evms_data_insight: ebenfalls nur aus dem Add-on-Netz.
+    Access("evms", "Skytech EVMS – Datenbank (intern)", "evms_password", "", "skytech_evms", "skytech_evms",
+           internal=True),
 )
 BY_KEY = {access.key: access for access in ACCESSES}
 
