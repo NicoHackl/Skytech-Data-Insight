@@ -6,6 +6,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 Die Add-on-Version in `config.yaml` wird bei jedem Merge nach `main` automatisch
 um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
+## EVMS-Vorbereitung — 07.12.2026
+
+- Vertrag EVMS-Data-Insight 0.7: Annahmen der Herkunftssicht vom User bestätigt (Speicherladung aus dem Netz vor nachrangigen Wallboxen, Speicheranteil zur Einspeisevergütung, Plausibilitätsgrenze 1000 Wh je Minute).
+
 ## EVMS-Vorbereitung — 06.12.2026
 
 - Neue Seite „Tarife“: Arbeitspreis und Einspeisevergütung mit Gültig-ab-Datum pflegen und den Schalter „Zähler enthält die Wallboxen“ setzen.

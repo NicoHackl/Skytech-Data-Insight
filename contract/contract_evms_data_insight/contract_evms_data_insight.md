@@ -73,7 +73,9 @@ Zähler, ist ein Zähler oder eine Wallbox-Energie nicht für alle 15 Minuten vo
 fehlt der Rang eines Geräts mit Energie, sind die Anteile dieses Abschnitts nicht
 bestimmbar (leer, Kennzeichen `bestimmbar = false`). Die Sicht liefert je Abschnitt und
 Ladepunkt: Energie, PV-, Speicher- und Netzanteil in kWh, Kosten dynamisch und Festpreis
-in €.
+in €. Vom User am 07.12.2026 bestätigt: Speicherladung aus dem Netz kommt in Rangfolge vor
+nachrangigen Wallboxen; der Speicheranteil wird stets mit der Einspeisevergütung bewertet;
+mehr als 1000 Wh Wallbox-Energie je Minute gilt als Messfehler (Vertrag HEMS–Data Insight).
 
 Die Wallboxen sind nachrangig. Je Bilanzabschnitt deckt zuerst das Haus ohne
 Wallboxen seinen Verbrauch aus PV, dann aus Speicherentladung, dann aus dem Netz.
