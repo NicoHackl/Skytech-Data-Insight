@@ -46,7 +46,7 @@ def _executable(sql: str) -> str:
 
 
 def test_dashboards_exist():
-    assert [path.name for path in DASHBOARDS] == ["skytech-dynamischer-strompreis.json"]
+    assert [path.name for path in DASHBOARDS] == ["skytech-dynamischer-strompreis.json", "skytech-laden.json"]
 
 
 @pytest.mark.parametrize("path", DASHBOARDS, ids=lambda path: path.stem)

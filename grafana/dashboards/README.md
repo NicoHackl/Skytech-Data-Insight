@@ -9,6 +9,7 @@ Speichern aus dem Repo sie.
 | Datei | uid | Inhalt |
 |---|---|---|
 | `skytech-dynamischer-strompreis.json` | `skytech-dynamischer-strompreis` | Preis, PV- und Verbrauchsprognose gegen Ist, Speicher, Netzlade-Freigabe, Prognosegüte und Rückblick „ideales Netzladen gestern“ samt Vergleich mit einem Festpreis (SkytechHEMS D-065, Data Insight D-027) |
+| `skytech-laden.json` | `skytech-laden` | Ladeenergie, Herkunft (PV, Speicher, Netz) und Kosten je Fahrzeug, Fahrzeugplatz, Ladepunkt und Gast; Herkunft je Ladepunkt und Monat (Data Insight D-029, Migrationen 0007/0008) |
 
 Regeln:
 

@@ -1,0 +1,517 @@
+{
+  "uid": "skytech-laden",
+  "title": "Skytech Laden",
+  "description": "Ladeenergie, Herkunft und Kosten je Fahrzeug, Fahrzeugplatz, Ladepunkt und Gast (Vertrag EVMS–Data Insight 0.8, D-029; Herkunft nach Migration 0007).",
+  "tags": [
+    "skytech",
+    "evms",
+    "laden"
+  ],
+  "timezone": "Europe/Berlin",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "5m",
+  "schemaVersion": 41,
+  "time": {
+    "from": "now/M",
+    "to": "now/M"
+  },
+  "timepicker": {},
+  "fiscalYearStartMonth": 0,
+  "weekStart": "monday",
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Ladevorgänge (EVMS)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": [],
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Ladeenergie",
+      "description": "Gemessene Energie aller Ladevorgänge im Zeitraum (v_evms_vorgang_tag, Energie aus hems.energie_<ladepunkt>).",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(energie_kwh), 0) AS \"Energie\" FROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18BCF2"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 2,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "PV-Anteil",
+      "description": "Anteil PV an der Ladeenergie, nur bestimmbare Tage.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100 * sum(pv_kwh) / nullif(sum(energie_kwh) FILTER (WHERE bestimmbar), 0) AS \"PV\" FROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18BCF2"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 3,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Kosten dynamisch",
+      "description": "Netzanteil zum Endpreis, PV und Speicher zur Einspeisevergütung.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(kosten_dynamisch_eur) AS \"Kosten\" FROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18BCF2"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 4,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Kosten Festpreis",
+      "description": "Netzanteil zum Arbeitspreis der Tarifliste, PV und Speicher zur Einspeisevergütung.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(kosten_festpreis_eur) AS \"Kosten\" FROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18BCF2"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "id": 5,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Je Fahrzeug",
+      "description": "Ladeenergie und Herkunft je realem Fahrzeug; Gäste ohne Fahrzeug zusammengefasst.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(fahrzeug_name, 'Gast') AS \"Fahrzeug\",\n       round(sum(energie_kwh)::numeric, 2) AS \"Energie kWh\",\n       round(sum(pv_kwh)::numeric, 2) AS \"PV kWh\", round(sum(speicher_kwh)::numeric, 2) AS \"Speicher kWh\",\n       round(sum(netz_kwh)::numeric, 2) AS \"Netz kWh\",\n       round(sum(kosten_dynamisch_eur)::numeric, 2) AS \"Kosten dynamisch €\",\n       round(sum(kosten_festpreis_eur)::numeric, 2) AS \"Kosten Festpreis €\",\n       count(DISTINCT vorgang_id) AS \"Vorgänge\"\nFROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)\nGROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 6,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Je Ladepunkt",
+      "description": "Ladeenergie und Herkunft je HEMS-Ladepunkt.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ladepunkt AS \"Ladepunkt\",\n       round(sum(energie_kwh)::numeric, 2) AS \"Energie kWh\",\n       round(sum(pv_kwh)::numeric, 2) AS \"PV kWh\", round(sum(speicher_kwh)::numeric, 2) AS \"Speicher kWh\",\n       round(sum(netz_kwh)::numeric, 2) AS \"Netz kWh\",\n       round(sum(kosten_dynamisch_eur)::numeric, 2) AS \"Kosten dynamisch €\",\n       round(sum(kosten_festpreis_eur)::numeric, 2) AS \"Kosten Festpreis €\",\n       count(DISTINCT vorgang_id) AS \"Vorgänge\"\nFROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit)\nGROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 7,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Je Fahrzeugplatz",
+      "description": "Summe je virtuellem Fahrzeugplatz über alle Fahrzeuge, die ihm im Zeitraum zugeordnet waren.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(platz, '–') AS \"Platz\",\n       round(sum(energie_kwh)::numeric, 2) AS \"Energie kWh\",\n       round(sum(pv_kwh)::numeric, 2) AS \"PV kWh\", round(sum(speicher_kwh)::numeric, 2) AS \"Speicher kWh\",\n       round(sum(netz_kwh)::numeric, 2) AS \"Netz kWh\",\n       round(sum(kosten_dynamisch_eur)::numeric, 2) AS \"Kosten dynamisch €\",\n       round(sum(kosten_festpreis_eur)::numeric, 2) AS \"Kosten Festpreis €\",\n       count(DISTINCT vorgang_id) AS \"Vorgänge\"\nFROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit) AND platz IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 8,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Gäste",
+      "description": "Gastladungen je wiedererkennbarer Kennung; ohne Kennung als eigene Zeile.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce((SELECT name FROM skytech.evms_merkmal m WHERE m.merkmal_id = t.merkmal_id), 'ohne Kennung') AS \"Kennung\",\n       round(sum(energie_kwh)::numeric, 2) AS \"Energie kWh\",\n       round(sum(pv_kwh)::numeric, 2) AS \"PV kWh\", round(sum(speicher_kwh)::numeric, 2) AS \"Speicher kWh\",\n       round(sum(netz_kwh)::numeric, 2) AS \"Netz kWh\",\n       round(sum(kosten_dynamisch_eur)::numeric, 2) AS \"Kosten dynamisch €\",\n       round(sum(kosten_festpreis_eur)::numeric, 2) AS \"Kosten Festpreis €\",\n       count(DISTINCT vorgang_id) AS \"Vorgänge\"\nFROM (SELECT *, (tag::timestamp AT TIME ZONE 'Europe/Berlin') AS zeit FROM skytech.v_evms_vorgang_tag) t WHERE $__timeFilter(zeit) AND fahrzeug_id IS NULL\nGROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 9,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "row",
+      "title": "Herkunft je Ladepunkt (HEMS, 15 min)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "panels": [],
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Ladeenergie nach Herkunft",
+      "description": "Summe aller Ladepunkte je 15 min aus v_wallbox_herkunft_15min; nicht bestimmbare Abschnitte fehlen.",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT abschnitt AS \"time\", sum(pv_kwh) AS \"PV\", sum(speicher_kwh) AS \"Speicher\", sum(netz_kwh) AS \"Netz\",\n       sum(ohne_quelle_kwh) AS \"ohne Quelle\"\nFROM skytech.v_wallbox_herkunft_15min\nWHERE $__timeFilter(abschnitt) AND bestimmbar\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 11,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Monate je Ladepunkt",
+      "description": "Je Berliner Monat und Ladepunkt; Kosten nur für bestimmbare Abschnitte.",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "skytech-db"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(date_trunc('month', abschnitt AT TIME ZONE 'Europe/Berlin'), 'MM.YYYY') AS \"Monat\", geraet AS \"Ladepunkt\",\n       round(sum(energie_kwh)::numeric, 2) AS \"Energie kWh\", round(sum(pv_kwh)::numeric, 2) AS \"PV kWh\",\n       round(sum(speicher_kwh)::numeric, 2) AS \"Speicher kWh\", round(sum(netz_kwh)::numeric, 2) AS \"Netz kWh\",\n       round(sum(kosten_dynamisch_eur)::numeric, 2) AS \"Kosten dynamisch €\",\n       round(sum(kosten_festpreis_eur)::numeric, 2) AS \"Kosten Festpreis €\",\n       count(*) FILTER (WHERE NOT bestimmbar) AS \"nicht bestimmbar\"\nFROM skytech.v_wallbox_herkunft_15min\nWHERE $__timeFilter(abschnitt)\nGROUP BY date_trunc('month', abschnitt AT TIME ZONE 'Europe/Berlin'), geraet\nORDER BY date_trunc('month', abschnitt AT TIME ZONE 'Europe/Berlin') DESC, geraet"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 12,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "skytech-db"
+      }
+    }
+  ]
+}
