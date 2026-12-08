@@ -1,10 +1,10 @@
 # Vertrag: Skytech EVMS ↔ Skytech Data Insight
 
-**Version: 0.8 — 07.12.2026. Status: Data Insight implementiert (Migrationen 0007, 0008); EVMS Entwurf.**
+**Version: 0.8 — 07.12.2026. Status: Data Insight implementiert (Migrationen 0007, 0008); EVMS implementiert (Add-on 0.2.0, 08.12.2026).**
 
 Data Insight hat Rolle, Funktionen, Sichten und Festschreiben implementiert und gegen
 TimescaleDB getestet (Migration 0008, D-029), dazu die Herkunfts- und Kostensicht samt
-Tarifliste (Migration 0007). Das EVMS-Add-on schreibt noch nicht. Beide Kopien liegen wortgleich am selben relativen Pfad.
+Tarifliste (Migration 0007). Das EVMS-Add-on schreibt Fahrzeuge, Merkmale und Plätze seit 0.1.0, Ladevorgänge seit 0.2.0 (gegen dieselbe Datenbank getestet). Beide Kopien liegen wortgleich am selben relativen Pfad.
 
 ## Zuständigkeiten
 

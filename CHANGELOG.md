@@ -6,6 +6,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 Die Add-on-Version in `config.yaml` wird bei jedem Merge nach `main` automatisch
 um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
+## EVMS-Vorbereitung — 08.12.2026
+
+- Vertrag EVMS–Data Insight 0.8: Das EVMS schreibt jetzt auch Ladevorgänge (Add-on 0.2.0, gegen die migrierte Datenbank getestet). In Data Insight ändert sich nichts.
+
 ## EVMS-Vorbereitung — 07.12.2026
 
 - MCP: neue Lesewerkzeuge `ladevorgaenge` (Ladevorgänge mit Fahrzeug, Platz, Energie, Herkunft und Kosten) und `ladeherkunft` (Herkunft und Kosten der Wallbox-Energie je Tag und Gerät). Ein LLM kann damit Ladefragen ohne eigenes SQL beantworten.
