@@ -88,3 +88,13 @@ def test_access_page_requirements():
     assert "backup/vor_aenderung_*" in manifest["backup_exclude"]
     sql = (ROOT / "rootfs/usr/share/skytech/set_password.sql").read_text(encoding="utf-8")
     assert "\\getenv password SKYTECH_PASSWORD" in sql and "%L" in sql
+
+
+def test_data_ownership_is_fixed_before_first_access():
+    """Nach einem Image-Neubau können postgres und grafana andere Nummern haben als die Dateien unter /data."""
+    for service, call in (("postgres", 'skytech::fix_owner postgres "${PGDATA}"'), ("grafana", "skytech::fix_owner grafana /data/grafana")):
+        script = (S6 / f"init-{service}/init.sh").read_text(encoding="utf-8")
+        last_access = script.rindex(f"s6-setuidgid {service} ")
+        assert call in script[:last_access], service
+    postgres = (S6 / "init-postgres/init.sh").read_text(encoding="utf-8")
+    assert postgres.index("skytech::fix_owner postgres") < postgres.index("pg_ctl")

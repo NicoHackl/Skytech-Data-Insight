@@ -37,8 +37,8 @@ if [[ "${cluster_major}" != "${PG_MAJOR}" ]]; then
     bashio::exit.nok "Der Datenbank-Cluster stammt von PostgreSQL ${cluster_major}, das Add-on bringt ${PG_MAJOR} mit. Ein Wechsel der Hauptversion geht nur über Sicherung und Wiederherstellung."
 fi
 
-# Nach einer Wiederherstellung können Besitzrechte abweichen.
-chown postgres:postgres "${PGDATA}"
+# Nach einem Image-Neubau oder einer Wiederherstellung können Besitzrechte abweichen.
+skytech::fix_owner postgres "${PGDATA}" /data/backup
 chmod 700 "${PGDATA}"
 
 # Grundobjekte anlegen: dafür den Server kurz nur über den lokalen Socket starten.

@@ -6,6 +6,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 Die Add-on-Version in `config.yaml` wird bei jeder Freigabe nach `agent/main` automatisch
 um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
+## Start nach Image-Neubau — 30.12.2026
+
+- Behoben: Nach dem Update auf 0.7.5 startete das Add-on nicht mehr („Permission denied“ auf `postgresql.conf`). Beim Neubau des Images können sich die Nummern der Benutzer für Datenbank und Grafana ändern; das Add-on stellt die Besitzrechte seiner Daten jetzt bei jedem Start richtig. Die Daten bleiben unverändert.
+
 ## Anbindung an die Vorlage — 29.12.2026
 
 - Das Repo ist an die Vorlage (Git-Template) angebunden: `.skytech/vorlage.json` und Vorlagenblöcke in `AGENTS.md`. Neu sind auch `scripts/check.sh`, `LICENSE` und der Arbeitsbranch `dev/dev`.
