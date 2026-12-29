@@ -52,3 +52,17 @@ skytech::render() {
     install -d "$(dirname "${target}")"
     printf '%s\n' "${content}" > "${target}"
 }
+
+# Übergibt alle Dateien der genannten Ordner an einen Dienstbenutzer. Seine
+# Nummer vergibt Debian beim Bauen des Images; nach einem Neubau kann sie anders
+# sein, dann gehören die Dateien unter /data noch der alten. Aufruf:
+#   skytech::fix_owner <benutzer> <ordner> ...
+skytech::fix_owner() {
+    local owner="$1" foreign
+    shift
+    foreign=$(find "$@" \( ! -user "${owner}" -o ! -group "${owner}" \) -print -quit)
+    if [[ -n "${foreign}" ]]; then
+        bashio::log.info "Besitzrechte unter $* werden auf ${owner} umgestellt."
+        find "$@" \( ! -user "${owner}" -o ! -group "${owner}" \) -exec chown -h "${owner}:${owner}" {} +
+    fi
+}

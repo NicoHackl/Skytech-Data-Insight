@@ -9,6 +9,8 @@ readonly GRAFANA_CONFIG="${SKYTECH_RUN_DIR}/grafana/grafana.ini"
 # Grafana protokolliert auf „info" sehr ausführlich; erst ab „debug" des
 # Add-ons wird es gesprächig.
 install -d -o grafana -g grafana -m 750 /data/grafana /data/grafana/plugins /data/grafana/log
+# Nach einem Image-Neubau oder einer Wiederherstellung können Besitzrechte abweichen.
+skytech::fix_owner grafana /data/grafana
 skytech::render grafana.ini "${GRAFANA_CONFIG}" \
     INGRESS_ENTRY="${SKYTECH_INGRESS_ENTRY}" \
     GRAFANA_LOG_LEVEL="$(case "${SKYTECH_LOG_LEVEL}" in debug) echo debug ;; error) echo error ;; *) echo warn ;; esac)"

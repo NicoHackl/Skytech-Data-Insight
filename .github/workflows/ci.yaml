@@ -126,6 +126,21 @@ jobs:
           docker exec sdi-ci test -s /data/backup/ha_snapshot.dump
           docker exec sdi-ci /usr/bin/skytech-backup-post
 
+      # Nach einem Image-Neubau können postgres und grafana andere Nummern haben
+      # als die Dateien unter /data; das Add-on muss trotzdem starten.
+      - name: Start mit fremden Besitzrechten
+        run: |
+          docker stop -t 60 sdi-ci
+          docker run --rm -v sdi-ci:/data --entrypoint chown skytech-data-insight:ci -R 990:990 /data/pgdata /data/grafana /data/backup
+          docker start sdi-ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18099/api/status | jq -e 'all(.services[] | select(.key != "collector"); .is_ok)' > /dev/null 2>&1; then
+              echo "Alle Dienste gesund."; break
+            fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:18099/api/status | jq -e 'all(.services[] | select(.key != "collector"); .is_ok)'
+
       - name: Protokoll bei Fehler
         if: failure()
         run: docker logs sdi-ci || true

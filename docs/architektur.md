@@ -38,9 +38,9 @@ Versionen sind im [`Dockerfile`](../Dockerfile) gepinnt.
 | Dienst (s6) | Typ | Hängt ab von | Verantwortung |
 |---|---|---|---|
 | `init-env` | oneshot | `base` | Protokollstufe und `ingress_entry` ermitteln, als Umgebung ablegen; interne Zugangsdaten erzeugen; Wiederherstellung aus HA-Backup erkennen (D-023) |
-| `init-postgres` | oneshot | `init-env` | Cluster unter `/data/pgdata` anlegen (erster Start), Laufzeitkonfiguration schreiben, Hauptversion prüfen, Grundobjekte sicherstellen (`bootstrap.sql`, Extension anlegen und aktualisieren) |
+| `init-postgres` | oneshot | `init-env` | Cluster unter `/data/pgdata` anlegen (erster Start), Laufzeitkonfiguration schreiben, Hauptversion prüfen, Besitzrechte an `/data` richtigstellen (die Benutzernummern können sich beim Neubau des Images ändern), Grundobjekte sicherstellen (`bootstrap.sql`, Extension anlegen und aktualisieren) |
 | `postgres` | longrun | `init-postgres` | Datenbank; Stopp per `SIGINT` (fast shutdown) |
-| `init-grafana` | oneshot | `init-env` | `grafana.ini` schreiben, Admin-Passwort setzen (D-011) |
+| `init-grafana` | oneshot | `init-env` | `grafana.ini` schreiben, Besitzrechte an `/data/grafana` richtigstellen, Admin-Passwort setzen (D-011) |
 | `grafana` | longrun | `init-grafana` | Dashboards |
 | `app` | longrun | `init-env`, `postgres` | Verwaltungsdienst: Oberfläche und API, [api-referenz.md](api-referenz.md) |
 | `init-nginx` | oneshot | `init-env` | `nginx.conf` schreiben, Ingress-Port auf den Supervisor beschränken |
