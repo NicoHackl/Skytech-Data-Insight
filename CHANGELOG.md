@@ -3,8 +3,15 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
-Die Add-on-Version in `config.yaml` wird bei jedem Merge nach `main` automatisch
+Die Add-on-Version in `config.yaml` wird bei jeder Freigabe nach `agent/main` automatisch
 um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
+
+## Anbindung an die Vorlage — 29.12.2026
+
+- Das Repo ist an die Vorlage (Git-Template) angebunden: `.skytech/vorlage.json` und Vorlagenblöcke in `AGENTS.md`. Neu sind auch `scripts/check.sh`, `LICENSE` und der Arbeitsbranch `dev/dev`.
+- Skytech X prüft jeden Stand auf `dev/dev` und schiebt grüne nach `dev/main`; nach `agent/main` übernimmt sie nur der Repo-Besitzer. Die Tests mit echter Datenbank und der Image-Bau laufen weiter auf GitHub.
+- Die Patch-Stelle der Version steigt jetzt bei jeder Freigabe nach `agent/main` von selbst. Der Workflow hörte bisher auf `main`, den es hier nicht gibt.
+- `skytech-product.json` beschreibt das Produkt für die Überwachung durch Skytech X: Update-Entität, geprüfte Entitäten und Protokollfilter.
 
 ## EVMS-Vorbereitung — 08.12.2026
 

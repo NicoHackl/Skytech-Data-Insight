@@ -41,3 +41,11 @@ Ports werden im Abschnitt „Netzwerk" der Add-on-Seite freigegeben oder abgesch
 
 Regeln: [AGENTS.md](AGENTS.md). Doku: [docs/README.md](docs/README.md).
 Lokaler Containertest ohne Home Assistant: [docs/test-strategie.md](docs/test-strategie.md).
+
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE).
+
+## Unterstützen
+
+Gefällt dir das Projekt? [Spendier mir einen Kaffee](https://buymeacoffee.com/nicohackl).

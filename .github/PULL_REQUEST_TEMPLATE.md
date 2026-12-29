@@ -8,8 +8,7 @@
 
 ## Checkliste
 
-- [ ] `ruff check app tests` läuft fehlerfrei
-- [ ] `pytest -q` läuft fehlerfrei
+- [ ] `bash scripts/check.sh` läuft fehlerfrei
 - [ ] Bei Änderungen an `web/`: `cd web && npm run build` ausgeführt und das
       erzeugte Bündel in `app/static/` mitcommittet (D-007)
 - [ ] Bei Änderungen an der Oberfläche: beide Modi (hell und dunkel) angesehen

@@ -2,9 +2,9 @@ name: CI (Lint, Tests, Frontend, Image)
 
 on:
   push:
-    branches: [agent/main, main]
+    branches: [dev/dev, agent/main]
   pull_request:
-    branches: [agent/main, main]
+    branches: [dev/dev, agent/main]
 
 jobs:
   lint-and-test:

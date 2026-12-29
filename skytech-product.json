@@ -1,0 +1,16 @@
+{
+  "vertrag": 1,
+  "name": "skytech-data-insight",
+  "typ": "ha-addon",
+  "repo": "NicoHackl/Skytech-Data-Insight",
+  "update": {
+    "art": "ha",
+    "entity": "update.skytech_data_insight_update"
+  },
+  "ha": {
+    "entitaeten": [
+      "update.skytech_data_insight_update"
+    ],
+    "logFilter": "skytech_data_insight"
+  }
+}
