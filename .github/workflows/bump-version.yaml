@@ -2,7 +2,7 @@ name: Bump add-on version
 
 on:
   push:
-    branches: [main]
+    branches: [agent/main]
     paths-ignore:
       - ".github/**"
 

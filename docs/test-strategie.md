@@ -89,7 +89,7 @@ Supervisor.
 
 ## Pflicht vor jedem Commit
 
-`ruff check app tests` und `pytest -q` fehlerfrei; bei Änderungen an `web/` Build und Bundle
+`bash scripts/check.sh` fehlerfrei (Lint, Tests, Bundle-Vergleich); bei Änderungen an `web/` Build und Bundle
 mitcommitten; bei Änderungen an `rootfs/` oder `Dockerfile` den lokalen Containertest.
 
 ## Sicherung im Container prüfen (vor Releases mit Änderungen an M2)
