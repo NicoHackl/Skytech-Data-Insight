@@ -3,8 +3,10 @@ FROM ${BUILD_FROM}
 
 # Versionen bewusst gepinnt (docs/architektur.md). Das TimescaleDB-Paket ist je
 # PostgreSQL-Minor gebaut (Suffix 1711 = PostgreSQL 17.11); beim Anheben beide
-# Werte zusammen ändern. Ein Major-Wechsel von PostgreSQL braucht Dump/Restore.
+# Werte zusammen ändern, sonst scheitern alle Hintergrundjobs der Datenbank.
+# Ein Major-Wechsel von PostgreSQL braucht Dump/Restore.
 ARG PG_MAJOR=17
+ARG POSTGRESQL_VERSION=17.11-1.pgdg12+2
 ARG TIMESCALEDB_VERSION=2.30.1~debian12-1711
 ARG GRAFANA_VERSION=13.2.2
 ARG BUILD_VERSION=dev
@@ -29,7 +31,7 @@ RUN apt-get update \
     && echo "deb [signed-by=/usr/share/keyrings/grafana.gpg] https://apt.grafana.com stable main" > /etc/apt/sources.list.d/grafana.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        "postgresql-${PG_MAJOR}" \
+        "postgresql-${PG_MAJOR}=${POSTGRESQL_VERSION}" \
         "timescaledb-2-postgresql-${PG_MAJOR}=${TIMESCALEDB_VERSION}" \
         "timescaledb-2-loader-postgresql-${PG_MAJOR}=${TIMESCALEDB_VERSION}" \
         "grafana=${GRAFANA_VERSION}" \
