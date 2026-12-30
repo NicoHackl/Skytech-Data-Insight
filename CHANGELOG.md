@@ -8,6 +8,7 @@ um eine Patch-Stelle erhöht (siehe `.github/workflows/bump-version.yaml`).
 
 ## Start nach Image-Neubau — 30.12.2026
 
+- Behoben: Seit 0.7.5 scheiterten die Hintergrundjobs der Datenbank (Verdichtungen, Komprimierung, Aufräumen), weil der Neubau PostgreSQL 17.12 mitbrachte, TimescaleDB aber für 17.11 gebaut ist. Beide Versionen sind jetzt passend zueinander festgelegt.
 - Behoben: Nach dem Update auf 0.7.5 startete das Add-on nicht mehr („Permission denied“ auf `postgresql.conf`). Beim Neubau des Images können sich die Nummern der Benutzer für Datenbank und Grafana ändern; das Add-on stellt die Besitzrechte seiner Daten jetzt bei jedem Start richtig. Die Daten bleiben unverändert.
 
 ## Anbindung an die Vorlage — 29.12.2026

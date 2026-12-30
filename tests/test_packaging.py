@@ -98,3 +98,11 @@ def test_data_ownership_is_fixed_before_first_access():
         assert call in script[:last_access], service
     postgres = (S6 / "init-postgres/init.sh").read_text(encoding="utf-8")
     assert postgres.index("skytech::fix_owner postgres") < postgres.index("pg_ctl")
+
+
+def test_timescaledb_matches_pinned_postgresql():
+    """TimescaleDB ist je PostgreSQL-Minor gebaut; passt es nicht, scheitern die Hintergrundjobs."""
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    major, minor = re.search(r"ARG POSTGRESQL_VERSION=(\d+)\.(\d+)-", dockerfile).groups()
+    assert re.search(rf"ARG TIMESCALEDB_VERSION=\S+-{major}{minor}\n", dockerfile)
+    assert '"postgresql-${PG_MAJOR}=${POSTGRESQL_VERSION}"' in dockerfile
